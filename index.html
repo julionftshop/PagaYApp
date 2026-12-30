@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/styles.css?v=3.2">
 </head>
 <body>
   <!-- Banners persistentes del sistema -->
@@ -25,6 +25,30 @@
 
   <!-- Toast de notificaciones -->
   <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- =====================================================================
+       OVERLAY: INICIO DE SESIÓN
+       ===================================================================== -->
+  <div id="loginOverlay" class="fullscreen-overlay" aria-hidden="true">
+    <div class="overlay-card" style="text-align:center;">
+      <div style="font-size:11px; font-weight:800; color:var(--text-muted); letter-spacing:0.6px; text-transform:uppercase;">Bienvenido a</div>
+      <h2 class="brand-wordmark" style="font-size:26px !important; margin:4px 0 6px;">Paga<span class="brand-ya">YA</span>pp</h2>
+      <p class="text-muted mb-3" style="font-size:13px;">Inicia sesión con tu correo o WhatsApp</p>
+
+      <div style="text-align:left;">
+        <label class="field-label" for="loginUser">Correo o WhatsApp</label>
+        <input type="text" id="loginUser" placeholder="correo@ejemplo.com o 0414..." autocomplete="username">
+
+        <label class="field-label" for="loginPin">Contraseña</label>
+        <input type="password" id="loginPin" minlength="8" placeholder="Mín. 8 caracteres (A-z, 0-9, !@#)" autocomplete="current-password">
+      </div>
+
+      <div id="loginError" class="field-error hidden" role="alert"></div>
+
+      <button type="button" class="btn btn-primary mb-2" id="btnDoLogin">Iniciar sesión</button>
+      <button type="button" class="btn btn-outline" id="btnGoToRegister">¿No tienes cuenta? Regístrate</button>
+    </div>
+  </div>
 
   <!-- =====================================================================
        OVERLAY: REGISTRO EN 3 PASOS
@@ -62,10 +86,12 @@
         <label class="field-label" for="regCorreo">Correo electrónico *</label>
         <input type="email" id="regCorreo" placeholder="Ej. correo@ejemplo.com" autocomplete="email">
 
+        <label class="field-label" for="regPin">Crea una contraseña *</label>
+        <input type="password" id="regPin" minlength="8" placeholder="Mín. 8 caracteres: letra, número y símbolo" autocomplete="new-password">
+
         <div id="regError1" class="field-error hidden" role="alert"></div>
         <button type="button" class="btn btn-primary" id="btnRegNext1">Continuar →</button>
       </div>
-
       <div class="reg-step" id="regStep2">
         <div class="fw-extrabold text-accent" style="font-size:14px; margin-bottom:2px;">Paso 2 • Tu Comercio</div>
         <p class="text-muted mb-2" style="font-size:12.5px;">Así saldrán tus recibos y reportes.</p>
@@ -167,9 +193,7 @@
     </div>
   </div>
 
-  <!-- =====================================================================
-       HEADER ESTILO DASHBOARD (Logo + Tasa + Tema + Menú)
-       ===================================================================== -->
+  <!-- HEADER ESTILO DASHBOARD -->
   <header class="app-header">
     <div class="biz-header-left">
       <div class="biz-logo" id="headerLogoBox">
@@ -194,15 +218,13 @@
     </div>
   </header>
 
-  <!-- =====================================================================
-       MENÚ LATERAL (DRAWER)
-       ===================================================================== -->
+  <!-- MENÚ LATERAL (DRAWER) -->
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="drawer-panel" id="drawerPanel" aria-label="Menú principal" aria-hidden="true">
     <div class="drawer-head">
       <div>
         <div class="drawer-brand">Paga<span class="brand-ya">YA</span>pp</div>
-        <div class="drawer-meta" id="drawerBizMeta">v3.1 • Control Total</div>
+        <div class="drawer-meta" id="drawerBizMeta">v3.2 • Control Total</div>
       </div>
       <button type="button" class="modal-close-btn" id="btnCloseDrawer" aria-label="Cerrar menú">&times;</button>
     </div>
@@ -249,9 +271,7 @@
   </aside>
 
   <main>
-    <!-- =====================================================================
-         SECCIÓN: INICIO (DASHBOARD PRINCIPAL ESTILO BODEGAPP)
-         ===================================================================== -->
+    <!-- SECCIÓN: INICIO -->
     <section id="sec-inicio" class="section active" aria-label="Inicio">
       <div class="dash-hero">
         <div class="dash-biz-row">
@@ -268,32 +288,28 @@
         <button type="button" class="level-banner" data-drawer-action="plans">
           <div class="level-banner-left">
             <span class="level-badge">NIVEL</span>
-            <span>Tu plan actual: <strong>Básico</strong></span>
+            <span>Tu plan actual: <strong id="dashPlanLabel">Básico</strong></span>
           </div>
           <span class="level-cta">Sube de nivel →</span>
         </button>
       </div>
 
-      <!-- Acciones principales (tarjetas grandes) -->
       <div class="dash-grid-2">
         <button type="button" class="dash-card dash-card-primary" data-tab="vender">
           <div class="dash-card-icon"><span data-icon="cart" data-icon-size="ui-icon-lg"></span></div>
           <div class="dash-card-title">Vender</div>
           <div class="dash-card-sub">Caja rápida y pago mixto</div>
         </button>
-
         <button type="button" class="dash-card dash-card-warning" data-tab="fiados">
           <div class="dash-card-icon"><span data-icon="users" data-icon-size="ui-icon-lg"></span></div>
           <div class="dash-card-title">Fiados</div>
           <div class="dash-card-sub">Cuentas por cobrar</div>
         </button>
-
         <button type="button" class="dash-card dash-card-dark" data-tab="productos">
           <div class="dash-card-icon"><span data-icon="box" data-icon-size="ui-icon-lg"></span></div>
           <div class="dash-card-title">Inventario</div>
           <div class="dash-card-sub">Productos y stock</div>
         </button>
-
         <button type="button" class="dash-card dash-card-dark" data-tab="catalogo">
           <div class="dash-card-icon"><span data-icon="receipt" data-icon-size="ui-icon-lg"></span></div>
           <div class="dash-card-title">Catálogo</div>
@@ -303,7 +319,6 @@
 
       <div class="dash-section-label">Herramientas y crecimiento</div>
 
-      <!-- Módulos complementarios con candado (Planes pagos) -->
       <div class="dash-module-list">
         <button type="button" class="dash-module-row" data-drawer-action="plans">
           <div class="dash-module-left">
@@ -315,7 +330,6 @@
           </div>
           <span class="lock-pill"><span data-icon="lock" data-icon-size="ui-icon-sm"></span> Pro</span>
         </button>
-
         <button type="button" class="dash-module-row" data-drawer-action="plans">
           <div class="dash-module-left">
             <span class="dash-module-icon"><span data-icon="store"></span></span>
@@ -326,7 +340,6 @@
           </div>
           <span class="lock-pill"><span data-icon="lock" data-icon-size="ui-icon-sm"></span> Pro</span>
         </button>
-
         <button type="button" class="dash-module-row" data-drawer-action="plans">
           <div class="dash-module-left">
             <span class="dash-module-icon"><span data-icon="users"></span></span>
@@ -337,7 +350,6 @@
           </div>
           <span class="lock-pill"><span data-icon="lock" data-icon-size="ui-icon-sm"></span> Pro</span>
         </button>
-
         <button type="button" class="dash-module-row" data-drawer-action="plans">
           <div class="dash-module-left">
             <span class="dash-module-icon"><span data-icon="shield"></span></span>
@@ -351,69 +363,47 @@
       </div>
     </section>
 
-    <!-- =====================================================================
-         SECCIÓN: VENDER
-         ===================================================================== -->
+    <!-- SECCIÓN: VENDER -->
     <section id="sec-vender" class="section" aria-label="Vender">
       <div class="back-row">
-        <button type="button" class="back-btn" data-tab="inicio">
-          <span data-icon="arrowLeft"></span> Inicio
-        </button>
+        <button type="button" class="back-btn" data-tab="inicio"><span data-icon="arrowLeft"></span> Inicio</button>
         <span class="section-sub">Punto de Venta</span>
       </div>
-
       <div id="lowStockBanner" class="alert-banner hidden"></div>
       <div id="pendingClosureBannerSell" class="alert-banner hidden"></div>
-
       <div class="search-row">
         <div class="search-wrap">
           <span class="search-icon" data-icon="search"></span>
           <input type="text" id="searchSell" placeholder="Buscar producto..." autocomplete="off">
         </div>
-        <button type="button" class="icon-action-btn" data-open-calc aria-label="Abrir conversor de dólares y bolívares">
-          <span data-icon="calc"></span>
-        </button>
+        <button type="button" class="icon-action-btn" data-open-calc aria-label="Abrir conversor"><span data-icon="calc"></span></button>
       </div>
-
       <div class="cat-pills" id="sellCategoryPills" aria-label="Filtrar productos por categoría"></div>
       <div class="product-grid" id="sellProductGrid"></div>
     </section>
 
-    <!-- =====================================================================
-         SECCIÓN: CATÁLOGO
-         ===================================================================== -->
+    <!-- SECCIÓN: CATÁLOGO -->
     <section id="sec-catalogo" class="section" aria-label="Catálogo">
       <div class="back-row">
-        <button type="button" class="back-btn" data-tab="inicio">
-          <span data-icon="arrowLeft"></span> Inicio
-        </button>
-        <button type="button" class="btn btn-outline btn-sm" id="btnShareCatalog">
-          <span data-icon="send"></span> Compartir
-        </button>
+        <button type="button" class="back-btn" data-tab="inicio"><span data-icon="arrowLeft"></span> Inicio</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnShareCatalog"><span data-icon="send"></span> Compartir</button>
       </div>
-
       <div class="mb-2">
         <h2 class="section-title">Catálogo</h2>
         <div class="section-sub">Disponibilidad y precios al día</div>
       </div>
-
       <div class="search-row">
         <div class="search-wrap">
           <span class="search-icon" data-icon="search"></span>
           <input type="text" id="searchCatalog" placeholder="Buscar en catálogo..." autocomplete="off">
         </div>
-        <button type="button" class="icon-action-btn" data-open-calc aria-label="Abrir conversor de dólares y bolívares">
-          <span data-icon="calc"></span>
-        </button>
+        <button type="button" class="icon-action-btn" data-open-calc aria-label="Abrir conversor"><span data-icon="calc"></span></button>
       </div>
-
       <div class="cat-pills" id="catalogCategoryPills" aria-label="Filtrar catálogo"></div>
       <div class="product-grid" id="catalogGrid"></div>
     </section>
 
-    <!-- =====================================================================
-         SECCIÓN: ANÁLISIS / HOY
-         ===================================================================== -->
+    <!-- SECCIÓN: ANÁLISIS / HOY -->
     <section id="sec-hoy" class="section" aria-label="Resumen de hoy">
       <div class="section-header">
         <div>
@@ -421,40 +411,17 @@
           <div class="section-sub" id="todayDateLabel">—</div>
         </div>
         <div class="btn-row">
-          <button type="button" class="btn btn-outline btn-sm" id="btnOpenHistory">
-            <span data-icon="history"></span> Historial
-          </button>
-          <button type="button" class="btn btn-primary btn-sm" id="btnOpenCierre">
-            <span data-icon="lock"></span> Cierre
-          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnOpenHistory"><span data-icon="history"></span> Historial</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnOpenCierre"><span data-icon="lock"></span> Cierre</button>
         </div>
       </div>
-
       <div id="pendingClosureBannerToday" class="alert-banner hidden"></div>
-
       <div class="stat-grid">
-        <div class="stat-box is-success">
-          <div class="stat-label">Vendido Contado</div>
-          <div class="stat-val" id="todayCash">$0.00</div>
-          <div class="stat-sub" id="todayCashBs">Bs 0.00</div>
-        </div>
-        <div class="stat-box is-warning">
-          <div class="stat-label">Vendido Fiado</div>
-          <div class="stat-val" id="todayFiado">$0.00</div>
-          <div class="stat-sub" id="todayFiadoBs">Bs 0.00</div>
-        </div>
-        <div class="stat-box is-info">
-          <div class="stat-label">Abonos Cobrados</div>
-          <div class="stat-val" id="todayAbonos">$0.00</div>
-          <div class="stat-sub">Flujo de caja (no es venta)</div>
-        </div>
-        <div class="stat-box is-accent">
-          <div class="stat-label">Ganancia Generada</div>
-          <div class="stat-val" id="todayProfit">$0.00</div>
-          <div class="stat-sub">Incluye ventas fiadas</div>
-        </div>
+        <div class="stat-box is-success"><div class="stat-label">Vendido Contado</div><div class="stat-val" id="todayCash">$0.00</div><div class="stat-sub" id="todayCashBs">Bs 0.00</div></div>
+        <div class="stat-box is-warning"><div class="stat-label">Vendido Fiado</div><div class="stat-val" id="todayFiado">$0.00</div><div class="stat-sub" id="todayFiadoBs">Bs 0.00</div></div>
+        <div class="stat-box is-info"><div class="stat-label">Abonos Cobrados</div><div class="stat-val" id="todayAbonos">$0.00</div><div class="stat-sub">Flujo de caja (no es venta)</div></div>
+        <div class="stat-box is-accent"><div class="stat-label">Ganancia Generada</div><div class="stat-val" id="todayProfit">$0.00</div><div class="stat-sub">Incluye ventas fiadas</div></div>
       </div>
-
       <div class="card">
         <div class="card-title"><span class="text-accent" data-icon="trophy"></span> Qué deja más ganancia</div>
         <div class="segmented" role="tablist">
@@ -463,90 +430,42 @@
         </div>
         <div id="todayRankingList"></div>
       </div>
-
-      <div class="card">
-        <div class="card-title">Ventas por Producto Hoy</div>
-        <div id="todayProductReport"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">Movimientos del Día <span class="text-muted" style="font-size:11px; font-weight:600;">(toca para ver recibo o anular)</span></div>
-        <div id="todayMovementsList"></div>
-      </div>
+      <div class="card"><div class="card-title">Ventas por Producto Hoy</div><div id="todayProductReport"></div></div>
+      <div class="card"><div class="card-title">Movimientos del Día <span class="text-muted" style="font-size:11px; font-weight:600;">(toca para ver recibo o anular)</span></div><div id="todayMovementsList"></div></div>
     </section>
 
-    <!-- =====================================================================
-         SECCIÓN: PRODUCTOS / INVENTARIO
-         ===================================================================== -->
+    <!-- SECCIÓN: INVENTARIO -->
     <section id="sec-productos" class="section" aria-label="Inventario de productos">
       <div class="back-row">
-        <button type="button" class="back-btn" data-tab="inicio">
-          <span data-icon="arrowLeft"></span> Inicio
-        </button>
+        <button type="button" class="back-btn" data-tab="inicio"><span data-icon="arrowLeft"></span> Inicio</button>
         <div class="btn-row">
-          <button type="button" class="btn btn-outline btn-sm" id="btnOpenCategories">
-            <span data-icon="tag"></span> Categorías
-          </button>
-          <button type="button" class="btn btn-primary btn-sm" id="btnNewProduct">
-            <span data-icon="plus"></span> Nuevo
-          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnOpenCategories"><span data-icon="tag"></span> Categorías</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnNewProduct"><span data-icon="plus"></span> Nuevo</button>
         </div>
       </div>
-
-      <div class="section-header">
-        <h2 class="section-title">Inventario</h2>
-      </div>
-
-      <div class="search-row">
-        <div class="search-wrap">
-          <span class="search-icon" data-icon="search"></span>
-          <input type="text" id="searchProd" placeholder="Buscar en inventario..." autocomplete="off">
-        </div>
-      </div>
-
+      <div class="section-header"><h2 class="section-title">Inventario</h2></div>
+      <div class="search-row"><div class="search-wrap"><span class="search-icon" data-icon="search"></span><input type="text" id="searchProd" placeholder="Buscar en inventario..." autocomplete="off"></div></div>
       <div class="cat-pills" id="inventoryCategoryPills" aria-label="Filtrar inventario"></div>
       <div class="card" id="inventoryList"></div>
     </section>
 
-    <!-- =====================================================================
-         SECCIÓN: FIADOS
-         ===================================================================== -->
+    <!-- SECCIÓN: FIADOS -->
     <section id="sec-fiados" class="section" aria-label="Cuentas por cobrar">
       <div class="back-row">
-        <button type="button" class="back-btn" data-tab="inicio">
-          <span data-icon="arrowLeft"></span> Inicio
-        </button>
-        <button type="button" class="btn btn-primary btn-sm" id="btnNewClient">
-          <span data-icon="plus"></span> Cliente
-        </button>
+        <button type="button" class="back-btn" data-tab="inicio"><span data-icon="arrowLeft"></span> Inicio</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnNewClient"><span data-icon="plus"></span> Cliente</button>
       </div>
-
       <div class="stat-box is-warning mb-2">
         <div class="stat-label">Total por Cobrar en la Calle</div>
         <div class="stat-val" style="font-size:24px;" id="totalDebtDisplay">$0.00</div>
         <div class="stat-sub" id="totalDebtBs">Bs 0.00</div>
       </div>
-
-      <div class="alert-banner is-info">
-        <div class="alert-banner-left">
-          <span data-icon="shield"></span>
-          <span>Las deudas se anclan en dólares (se cobran a la tasa del día).</span>
-        </div>
-      </div>
-
-      <div class="search-row">
-        <div class="search-wrap">
-          <span class="search-icon" data-icon="search"></span>
-          <input type="text" id="searchClient" placeholder="Buscar cliente..." autocomplete="off">
-        </div>
-      </div>
-
+      <div class="alert-banner is-info"><div class="alert-banner-left"><span data-icon="shield"></span><span>Las deudas se anclan en dólares (se cobran a la tasa del día).</span></div></div>
+      <div class="search-row"><div class="search-wrap"><span class="search-icon" data-icon="search"></span><input type="text" id="searchClient" placeholder="Buscar cliente..." autocomplete="off"></div></div>
       <div class="card" id="clientsList"></div>
     </section>
 
-    <!-- =====================================================================
-         SECCIÓN: MI PERFIL / AJUSTES
-         ===================================================================== -->
+    <!-- SECCIÓN: MI PERFIL / AJUSTES -->
     <section id="sec-mas" class="section" aria-label="Ajustes y perfil">
       <h2 class="section-title mb-2">Mi Perfil y Estado</h2>
       <div class="card">
@@ -562,7 +481,7 @@
         </div>
         <div class="btn-grid-2">
           <button type="button" class="btn btn-outline btn-sm" style="width:100%;" id="btnOpenPlans">Ver Planes</button>
-          <button type="button" class="btn btn-outline btn-sm" style="width:100%;" id="btnSendSuggestion">Buzón sugerencias</button>
+          <button type="button" class="btn btn-outline btn-sm" style="width:100%;" id="btnLogout">Cerrar sesión</button>
         </div>
       </div>
 
@@ -578,412 +497,35 @@
             <input type="file" id="inputImportBackup" accept=".json,application/json" class="sr-only">
           </label>
         </div>
-        <button type="button" class="btn btn-outline btn-sm hidden" style="width:100%; margin-bottom:8px;" id="btnPruneClosures"><span data-icon="trash"></span> Exportar y podar cierres antiguos</button>
-        <button type="button" class="btn btn-danger-outline btn-sm hidden" style="width:100%;" id="btnCleanupLegacyV2">Eliminar copia antigua v2</button>
-      </div>
-
-      <h2 class="section-title mt-3 mb-2">Horario de Atención</h2>
-      <div class="card">
-        <div id="scheduleInputsList"></div>
-        <button type="button" class="btn btn-secondary btn-sm mt-2" style="width:100%;" id="btnSaveSchedule">Guardar Horario</button>
       </div>
 
       <h2 class="section-title mt-3 mb-2">Editar Negocio y Recibos</h2>
       <div class="card">
-        <span class="field-label">Logo del Negocio (aparece en recibos)</span>
-        <label class="logo-upload-box" for="cfgLogoInput" id="logoPreviewContainer">
-          <span data-icon="upload"></span>
-          <span style="font-size:11px; font-weight:700;">Cargar</span>
-        </label>
-        <input type="file" id="cfgLogoInput" accept="image/*" class="sr-only">
-
-        <label class="field-label" for="cfgBizType">Tipo de negocio *</label>
-        <select id="cfgBizType">
-          <option value="Bodega / Abasto">Bodega / Abasto</option>
-          <option value="Distribuidora / Mayorista">Distribuidora / Mayorista</option>
-          <option value="Panadería / Charcutería">Panadería / Charcutería</option>
-          <option value="Frutería / Carnicería">Frutería / Carnicería</option>
-          <option value="Quincallería / Variedades">Quincallería / Variedades</option>
-          <option value="Otro Comercio">Otro Comercio</option>
-        </select>
-
         <label class="field-label" for="cfgBizName">Nombre del negocio *</label>
         <input type="text" id="cfgBizName" placeholder="Ej. Bodega La Esquina">
         <label class="field-label" for="cfgRif">RIF / Cédula Fiscal (Opcional)</label>
         <input type="text" id="cfgRif" placeholder="Ej. J-12345678-9">
         <label class="field-label" for="cfgPhone">WhatsApp del negocio</label>
-        <div class="input-prefix-wrap">
-          <input type="text" value="VE +58" readonly aria-label="Código de país Venezuela">
-          <input type="tel" id="cfgPhone" placeholder="4141112233" inputmode="tel">
-        </div>
-        <label class="field-label" for="cfgAddress">Dirección</label>
-        <input type="text" id="cfgAddress" placeholder="Ej. Sector Centro">
+        <input type="tel" id="cfgPhone" placeholder="4141112233" inputmode="tel">
         <label class="field-label" for="cfgCity">Ciudad</label>
         <input type="text" id="cfgCity" placeholder="Ej. La Victoria">
-        <label class="field-label" for="cfgEmail">Correo electrónico</label>
-        <input type="email" id="cfgEmail" placeholder="negocio@correo.com">
-        <label class="field-label" for="cfgCashier">Cajero / Responsable</label>
-        <input type="text" id="cfgCashier" placeholder="Ej. Dueño">
-        <label class="field-label" for="cfgReceiptFooter">Mensaje al pie del recibo</label>
-        <input type="text" id="cfgReceiptFooter" placeholder="Ej. ¡Gracias por su compra!">
         <button type="button" class="btn btn-primary" id="btnSaveBizConfig"><span data-icon="save"></span> Guardar Datos del Negocio</button>
-      </div>
-
-      <h2 class="section-title mt-3 mb-2">Cierre Automático Programado</h2>
-      <div class="card">
-        <label class="field-label" for="cfgAutoCloseTime">Hora de cierre automático</label>
-        <input type="time" id="cfgAutoCloseTime">
-        <label class="check-row" for="cfgAutoCloseEnabled">
-          <input type="checkbox" id="cfgAutoCloseEnabled">
-          <span>Activar aviso y cierre automático (marcará <em>Pendiente de arqueo</em>)</span>
-        </label>
-        <button type="button" class="btn btn-secondary" id="btnSaveAutoClose"><span data-icon="save"></span> Guardar Cierre Automático</button>
       </div>
     </section>
   </main>
 
-  <!-- Botón flotante de calculadora / conversor -->
-  <button type="button" class="fab-calc" data-open-calc aria-label="Abrir conversor de dólares y bolívares">
-    <span data-icon="calc"></span>
-  </button>
+  <button type="button" class="fab-calc" data-open-calc aria-label="Abrir conversor"><span data-icon="calc"></span></button>
 
-  <!-- Barra de carrito flotante -->
   <div class="cart-bar" id="cartBar" role="button" tabindex="0" aria-label="Ver cuenta actual">
     <span class="cart-bar-left" id="cartCount"><span data-icon="cart"></span><span>0 ítems</span></span>
     <span id="cartTotalDisplay">$0.00 | Bs 0.00</span>
   </div>
 
-  <!-- Navegación inferior minimalista (3 pestañas: Mi perfil | Inicio | Análisis) -->
   <nav class="bottom-nav" aria-label="Navegación principal">
-    <button type="button" class="nav-item" data-tab="mas">
-      <span class="nav-icon" data-icon="settings"></span>
-      <span>Mi perfil</span>
-    </button>
-    <button type="button" class="nav-item nav-item-center active" data-tab="inicio">
-      <span class="nav-icon-center" data-icon="store"></span>
-      <span>Inicio</span>
-    </button>
-    <button type="button" class="nav-item" data-tab="hoy">
-      <span class="nav-icon" data-icon="chart"></span>
-      <span>Análisis</span>
-    </button>
+    <button type="button" class="nav-item" data-tab="mas"><span class="nav-icon" data-icon="settings"></span><span>Mi perfil</span></button>
+    <button type="button" class="nav-item nav-item-center active" data-tab="inicio"><span class="nav-icon-center" data-icon="store"></span><span>Inicio</span></button>
+    <button type="button" class="nav-item" data-tab="hoy"><span class="nav-icon" data-icon="chart"></span><span>Análisis</span></button>
   </nav>
-
-  <!-- =====================================================================
-       MODALES BOTTOM-SHEET SCROLLABLES (92dvh)
-       ===================================================================== -->
-  <div class="modal" id="confirmModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3 id="confirmModalTitle">Confirmar acción</h3><button type="button" class="modal-close-btn" data-close-modal="confirmModal" aria-label="Cerrar">&times;</button></div></div>
-      <p id="confirmModalMsg" class="text-muted" style="font-size:14px; line-height:1.45;"></p>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-danger" id="confirmModalOk">Confirmar</button>
-        <button type="button" class="btn btn-outline" id="confirmModalCancel">Cancelar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Planes (Básico Gratis / Evolución $25/mes / Full $45/mes) -->
-  <div class="modal" id="plansModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3><span data-icon="trophy"></span> Planes PagaYApp</h3><button type="button" class="modal-close-btn" data-close-modal="plansModal" aria-label="Cerrar">&times;</button></div></div>
-      <div class="plans-grid">
-        <div style="text-align:left; font-weight:800;">Beneficio</div>
-        <div class="plans-col-head">Básico<br><small>Gratis</small></div>
-        <div class="plans-col-head plans-col-featured">Evolución<br><small>$25/mes</small></div>
-        <div class="plans-col-head">Full<br><small>$45/mes</small></div>
-
-        <div class="plans-cell" style="text-align:left;">Registro ventas</div><div class="plans-cell">✓</div><div class="plans-cell">✓</div><div class="plans-cell">✓</div>
-        <div class="plans-cell" style="text-align:left;">Inventario</div><div class="plans-cell">150</div><div class="plans-cell">Ilimitado</div><div class="plans-cell">Ilimitado</div>
-        <div class="plans-cell" style="text-align:left;">Fiados + WA</div><div class="plans-cell">15 cli.</div><div class="plans-cell">Ilimitado</div><div class="plans-cell">Ilimitado</div>
-        <div class="plans-cell" style="text-align:left;">Análisis</div><div class="plans-cell">Básico</div><div class="plans-cell">Completo</div><div class="plans-cell">Completo</div>
-        <div class="plans-cell" style="text-align:left; border-bottom:none;">Cuentas</div><div class="plans-cell" style="border-bottom:none;">1</div><div class="plans-cell" style="border-bottom:none;">Hasta 5</div><div class="plans-cell" style="border-bottom:none;">Ilimitado</div>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-primary" id="btnRequestPlanUpgrade"><span data-icon="send"></span> Solicitar Plan Evolución ($25/mes)</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Conversor rápido $ ↔ Bs -->
-  <div class="modal" id="calcModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3><span data-icon="calc"></span> Conversor Rápido ($ ↔ Bs)</h3><button type="button" class="modal-close-btn" data-close-modal="calcModal" aria-label="Cerrar">&times;</button></div></div>
-      <div class="text-muted mb-2" style="font-size:12.5px;">Tasa actual: <strong class="text-accent" id="calcRateLabel">50.00 Bs/$</strong></div>
-      <label class="field-label" for="calcUsdInput">Dólares ($ USD)</label>
-      <input type="text" id="calcUsdInput" inputmode="decimal" placeholder="0.00" autocomplete="off">
-      <label class="field-label" for="calcBsInput">Bolívares (Bs)</label>
-      <input type="text" id="calcBsInput" inputmode="decimal" placeholder="0.00" autocomplete="off">
-      <div class="modal-actions"><button type="button" class="btn btn-outline" id="btnClearCalc">Limpiar</button></div>
-    </div>
-  </div>
-
-  <!-- Peso (Gramos / Kilos) -->
-  <div class="modal" id="weightModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3 id="weightProdTitle">Producto por Peso</h3><button type="button" class="modal-close-btn" data-close-modal="weightModal" aria-label="Cerrar">&times;</button></div></div>
-      <div class="text-muted mb-2" style="font-size:13px;">Precio por Kilo: <strong class="text-accent" id="weightPricePerKg">$0.00</strong> • Disp: <strong id="weightStockAvail">0.000 Kg</strong></div>
-      <span class="field-label">Selección rápida en gramos:</span>
-      <div class="weight-pills" id="weightQuickPills">
-        <button type="button" class="pill-btn" data-grams="100">100 g</button>
-        <button type="button" class="pill-btn" data-grams="250">250 g</button>
-        <button type="button" class="pill-btn" data-grams="500">500 g</button>
-        <button type="button" class="pill-btn" data-grams="1000">1 Kg</button>
-      </div>
-      <div class="input-row-2">
-        <div><label class="field-label" for="inputGrams">Gramos (g)</label><input type="text" id="inputGrams" inputmode="decimal" placeholder="Ej. 250"></div>
-        <div><label class="field-label" for="inputKilos">Kilos (Kg)</label><input type="text" id="inputKilos" inputmode="decimal" placeholder="Ej. 0.250"></div>
-      </div>
-      <div class="card-inner" style="text-align:center;">
-        <div class="text-muted" style="font-size:12px;">Total por este peso:</div>
-        <div class="text-accent fw-extrabold" style="font-size:24px;" id="weightTotalUsd">$0.00</div>
-        <div style="font-size:13.5px; font-weight:600;" id="weightTotalBs">Bs 0.00</div>
-      </div>
-      <div class="modal-actions"><button type="button" class="btn btn-primary" id="btnConfirmWeight"><span data-icon="plus"></span> Agregar a la Cuenta</button></div>
-    </div>
-  </div>
-
-  <!-- Actualizar Tasa -->
-  <div class="modal" id="rateModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3>Actualizar Tasa del Dólar</h3><button type="button" class="modal-close-btn" data-close-modal="rateModal" aria-label="Cerrar">&times;</button></div></div>
-      <label class="field-label" for="inputRate">Tasa actual (Bs por $1 USD)</label>
-      <input type="text" id="inputRate" inputmode="decimal" placeholder="Ej. 50.00">
-      <div id="rateError" class="field-error hidden" role="alert"></div>
-      <div class="modal-actions"><button type="button" class="btn btn-primary" id="btnSaveRate"><span data-icon="check"></span> Guardar Tasa</button></div>
-    </div>
-  </div>
-
-  <!-- Carrito y Cobro -->
-  <div class="modal" id="cartModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3>Cuenta Actual</h3><div class="btn-row"><button type="button" class="btn btn-outline btn-sm" id="btnClearCart">Vaciar</button><button type="button" class="modal-close-btn" data-close-modal="cartModal" aria-label="Cerrar">&times;</button></div></div></div>
-      <div id="cartItemsList" class="mb-2"></div>
-      <div class="card-inner mb-2">
-        <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:800;"><span>Total USD:</span><span class="text-accent" id="modalTotalUsd">$0.00</span></div>
-        <div style="display:flex; justify-content:space-between; font-size:14.5px; margin-top:3px;"><span class="text-muted">Total Bolívares:</span><strong id="modalTotalBs">Bs 0.00</strong></div>
-      </div>
-      <label class="field-label" for="saleCustomerOptional">Cliente (Opcional para el recibo)</label>
-      <input type="text" id="saleCustomerOptional" placeholder="Consumidor Final o Nombre">
-      <label class="field-label" for="paymentType">Forma de Pago</label>
-      <select id="paymentType">
-        <option value="efectivo_usd">Efectivo Dólares ($)</option>
-        <option value="efectivo_bs">Efectivo Bolívares (Bs)</option>
-        <option value="pagomovil">Pago Móvil</option>
-        <option value="punto">Punto de Venta</option>
-        <option value="mixto">Pago Mixto ($ + Bs / PM / Punto)</option>
-        <option value="fiado">Fiado (Anotar a Cliente)</option>
-      </select>
-      <div id="cashCalcArea">
-        <label class="field-label" for="amountReceived">Monto Recibido (Opcional para calcular vuelto)</label>
-        <input type="text" id="amountReceived" inputmode="decimal" placeholder="0.00">
-        <div id="changeSummaryText" class="text-success fw-bold mb-2 hidden" style="font-size:13px;"></div>
-        <div id="changeMethodWrap" class="hidden">
-          <label class="field-label" for="changeMethodSelect">Entregar vuelto en:</label>
-          <select id="changeMethodSelect">
-            <option value="misma">Misma moneda recibida</option>
-            <option value="efectivo_bs">Efectivo Bolívares (vuelto cruzado)</option>
-            <option value="efectivo_usd">Efectivo Dólares (vuelto cruzado)</option>
-            <option value="pagomovil">Pago Móvil (vuelto cruzado)</option>
-          </select>
-          <div id="changeCrossNotice" class="field-hint hidden"></div>
-          <div id="changePmRefWrap" class="hidden"><label class="field-label" for="changePmRef">Ref. Pago Móvil del vuelto (Opcional)</label><input type="text" id="changePmRef" inputmode="numeric" maxlength="10" placeholder="Ej. 998877"></div>
-        </div>
-      </div>
-      <div id="pagomovilArea" class="hidden"><label class="field-label" for="saleRefNum">Nro. de Referencia (mín. 4 dígitos) *</label><input type="text" id="saleRefNum" inputmode="numeric" maxlength="12" placeholder="Ej. 483920"></div>
-      <div id="mixtoArea" class="hidden">
-        <div class="card-inner">
-          <div class="btn-row mb-2" style="justify-content:space-between;"><span class="text-muted" style="font-size:12px;">Usa <strong>Resto</strong> para completar lo faltante:</span><button type="button" class="mix-quick-btn" id="btnClearMix">Limpiar</button></div>
-          <div class="input-row-2">
-            <div><div class="mix-field-head"><label class="field-label" style="margin:0;" for="mixEfUsd">Divisas ($)</label><button type="button" class="mix-quick-btn" data-mix-rest="mixEfUsd" data-mix-bs="0">Resto</button></div><input type="text" id="mixEfUsd" inputmode="decimal" placeholder="0.00"></div>
-            <div><div class="mix-field-head"><label class="field-label" style="margin:0;" for="mixEfBs">Efectivo (Bs)</label><button type="button" class="mix-quick-btn" data-mix-rest="mixEfBs" data-mix-bs="1">Resto</button></div><input type="text" id="mixEfBs" inputmode="decimal" placeholder="0.00"></div>
-            <div><div class="mix-field-head"><label class="field-label" style="margin:0;" for="mixPmBs">Pago Móvil (Bs)</label><button type="button" class="mix-quick-btn" data-mix-rest="mixPmBs" data-mix-bs="1">Resto</button></div><input type="text" id="mixPmBs" inputmode="decimal" placeholder="0.00"></div>
-            <div><div class="mix-field-head"><label class="field-label" style="margin:0;" for="mixPuntoBs">Punto (Bs)</label><button type="button" class="mix-quick-btn" data-mix-rest="mixPuntoBs" data-mix-bs="1">Resto</button></div><input type="text" id="mixPuntoBs" inputmode="decimal" placeholder="0.00"></div>
-          </div>
-          <div id="mixRefWrap" class="hidden"><label class="field-label" for="mixRefNum">Ref. Pago Móvil (mín. 4 dígitos) *</label><input type="text" id="mixRefNum" inputmode="numeric" maxlength="12" placeholder="Ej. 483920"></div>
-          <div id="mixStatusDisplay" class="fw-bold" style="font-size:13px;"></div>
-        </div>
-      </div>
-      <div id="fiadoSelectArea" class="hidden">
-        <label class="field-label" for="fiadoClientSelect">Seleccionar Cliente *</label>
-        <div class="input-with-btn"><select id="fiadoClientSelect"></select><button type="button" class="btn btn-secondary btn-sm" id="btnNewClientFromCart"><span data-icon="plus"></span> Nuevo</button></div>
-        <div class="card-inner">
-          <div class="field-label">Abono Inicial (Opcional)</div>
-          <div class="input-row-2">
-            <div><label class="field-label" for="fiadoInitMethod">Método</label><select id="fiadoInitMethod"><option value="efectivo_usd">Efectivo $</option><option value="efectivo_bs">Efectivo Bs</option><option value="pagomovil">Pago Móvil</option><option value="punto">Punto</option></select></div>
-            <div><label class="field-label" for="fiadoInitAmount" id="fiadoInitAmountLabel">Monto ($)</label><input type="text" id="fiadoInitAmount" inputmode="decimal" placeholder="0.00"></div>
-          </div>
-          <div id="fiadoInitRefWrap" class="hidden"><label class="field-label" for="fiadoInitRefNum">Ref. Pago Móvil (mín. 4 dígitos) *</label><input type="text" id="fiadoInitRefNum" inputmode="numeric" maxlength="12" placeholder="Ej. 483920"></div>
-          <div id="fiadoInitSummary" class="text-muted" style="font-size:12px;"></div>
-        </div>
-      </div>
-      <div id="cartError" class="field-error hidden" role="alert"></div>
-      <div class="modal-actions"><button type="button" class="btn btn-primary" id="btnConfirmSale"><span data-icon="check"></span> Confirmar Venta y Ver Recibo</button></div>
-    </div>
-  </div>
-
-  <!-- Recibo -->
-  <div class="modal" id="receiptModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3><span data-icon="receipt"></span> Comprobante</h3><button type="button" class="modal-close-btn" data-close-modal="receiptModal" aria-label="Cerrar">&times;</button></div></div>
-      <div class="no-print text-muted mb-2" style="font-size:12px; text-align:center;">Para <strong>Phomemo / 58 mm</strong>, usa <strong>Imagen PNG</strong> o <strong>Texto</strong> para resultados exactos en móvil.</div>
-      <div id="printableReceiptArea" class="receipt-paper"></div>
-      <div class="no-print modal-actions">
-        <div class="btn-grid-2">
-          <button type="button" class="btn btn-primary" id="btnShareReceiptPng"><span data-icon="image"></span> Imagen PNG</button>
-          <button type="button" class="btn btn-secondary" id="btnShareReceiptText"><span data-icon="send"></span> Texto / WA</button>
-        </div>
-        <div class="btn-grid-2">
-          <button type="button" class="btn btn-outline" id="btnPrintReceipt"><span data-icon="print"></span> Imprimir / PDF</button>
-          <button type="button" class="btn btn-danger-outline hidden" id="btnOpenVoidFromReceipt"><span data-icon="ban"></span> Anular</button>
-        </div>
-        <button type="button" class="btn btn-outline" data-close-modal="receiptModal">Listo</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Anulación -->
-  <div class="modal" id="voidModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3 class="text-danger"><span data-icon="ban"></span> Anular Movimiento</h3><button type="button" class="modal-close-btn" data-close-modal="voidModal" aria-label="Cerrar">&times;</button></div></div>
-      <div class="alert-banner is-warning"><div class="alert-banner-left"><span data-icon="alert"></span><span>La anulación es <strong>total</strong>: revierte stock y deuda asociada.</span></div></div>
-      <label class="field-label" for="voidReasonInput">Motivo de anulación (Opcional)</label>
-      <input type="text" id="voidReasonInput" placeholder="Ej. Error al cobrar producto">
-      <div class="modal-actions">
-        <button type="button" class="btn btn-danger" id="btnConfirmVoid">Confirmar Anulación Total</button>
-        <button type="button" class="btn btn-outline" data-close-modal="voidModal">Cancelar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Producto -->
-  <div class="modal" id="productModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3 id="prodModalTitle">Nuevo Producto</h3><button type="button" class="modal-close-btn" data-close-modal="productModal" aria-label="Cerrar">&times;</button></div></div>
-      <input type="hidden" id="editProdId">
-      <label class="field-label" for="prodName">Nombre del Producto *</label>
-      <input type="text" id="prodName" placeholder="Ej. Queso Blanco o Harina PAN">
-      <div class="input-row-2">
-        <div><label class="field-label" for="prodCategory">Categoría</label><select id="prodCategory"></select></div>
-        <div><label class="field-label" for="prodUnit">Unidad de Venta</label><select id="prodUnit"><option value="unidad">Por Unidad</option><option value="kg">Por Kilo (Kg)</option></select></div>
-      </div>
-      <div class="input-row-2">
-        <div><label class="field-label" for="prodCost">Costo ($ USD)</label><input type="text" id="prodCost" inputmode="decimal" placeholder="0.00"></div>
-        <div><label class="field-label" for="prodMarkup">Recargo % (sobre costo)</label><input type="text" id="prodMarkup" inputmode="decimal" placeholder="Ej. 30"></div>
-      </div>
-      <label class="field-label" for="prodPrice">Precio Venta ($ USD) *</label>
-      <input type="text" id="prodPrice" inputmode="decimal" placeholder="0.00">
-      <div class="field-hint" id="prodPricePreview">Equivalente: Bs 0.00 • Recargo: —</div>
-      <label class="field-label" for="prodStock">Existencia (Unidades o Kg)</label>
-      <input type="text" id="prodStock" inputmode="decimal" placeholder="Ej. 20 o 5.500">
-      <div id="prodError" class="field-error hidden" role="alert"></div>
-      <div class="modal-actions"><div class="btn-row"><button type="button" class="btn btn-primary" style="flex:1;" id="btnSaveProduct"><span data-icon="save"></span> Guardar Producto</button><button type="button" class="btn btn-danger btn-icon hidden" id="deleteProdBtn" aria-label="Eliminar producto"><span data-icon="trash"></span></button></div></div>
-    </div>
-  </div>
-
-  <!-- Categorías -->
-  <div class="modal" id="categoriesModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3><span data-icon="tag"></span> Categorías</h3><button type="button" class="modal-close-btn" data-close-modal="categoriesModal" aria-label="Cerrar">&times;</button></div></div>
-      <div class="input-with-btn"><input type="text" id="newCategoryInput" placeholder="Nueva categoría (ej. Golosinas)"><button type="button" class="btn btn-primary btn-sm" id="btnAddCategory"><span data-icon="plus"></span> Añadir</button></div>
-      <div id="categoryError" class="field-error hidden" role="alert"></div>
-      <div id="categoriesList"></div>
-    </div>
-  </div>
-
-  <!-- Cliente -->
-  <div class="modal" id="clientModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3 id="clientModalTitle">Registrar Cliente</h3><button type="button" class="modal-close-btn" data-close-modal="clientModal" aria-label="Cerrar">&times;</button></div></div>
-      <input type="hidden" id="editClientId">
-      <label class="field-label" for="clientName">Nombre y Apellido *</label>
-      <input type="text" id="clientName" placeholder="Ej. María Pérez">
-      <label class="field-label" for="clientPhone">Teléfono / WhatsApp</label>
-      <input type="tel" id="clientPhone" inputmode="tel" placeholder="Ej. 04141112233">
-      <div id="clientError" class="field-error hidden" role="alert"></div>
-      <div class="modal-actions"><div class="btn-row"><button type="button" class="btn btn-primary" style="flex:1;" id="btnSaveClient"><span data-icon="save"></span> Guardar Cliente</button><button type="button" class="btn btn-danger btn-icon hidden" id="deleteClientBtn" aria-label="Eliminar cliente"><span data-icon="trash"></span></button></div></div>
-    </div>
-  </div>
-
-  <!-- Detalle de Cliente -->
-  <div class="modal" id="clientDetailModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3 id="detailClientName">Cliente</h3><div class="btn-row"><button type="button" class="btn btn-outline btn-sm" id="btnEditActiveClient"><span data-icon="edit"></span> Editar</button><button type="button" class="modal-close-btn" data-close-modal="clientDetailModal" aria-label="Cerrar">&times;</button></div></div></div>
-      <div class="card-inner" style="text-align:center;">
-        <div class="text-muted" style="font-size:12px;">Saldo Pendiente</div>
-        <div class="text-warning fw-extrabold" style="font-size:28px;" id="detailClientDebt">$0.00</div>
-        <div class="text-muted" style="font-size:13px;" id="detailClientDebtBs">Bs 0.00</div>
-      </div>
-      <label class="field-label" for="abonoMethod">Forma de Pago del Abono</label>
-      <select id="abonoMethod"><option value="efectivo_usd">Efectivo Dólares ($)</option><option value="efectivo_bs">Efectivo Bolívares (Bs)</option><option value="pagomovil">Pago Móvil</option><option value="punto">Punto de Venta</option></select>
-      <div id="abonoCurrencyToggleWrap" class="segmented hidden"><button type="button" class="active" data-abono-currency="BS">Ingresar en Bs</button><button type="button" data-abono-currency="USD">Ingresar en USD ($)</button></div>
-      <div id="abonoRefArea" class="hidden"><label class="field-label" for="abonoRefNum">Nro. de Referencia (mín. 4 dígitos) *</label><input type="text" id="abonoRefNum" inputmode="numeric" maxlength="12" placeholder="Ej. 483920"></div>
-      <div class="mix-field-head"><label class="field-label" style="margin:0;" for="abonoAmount" id="abonoAmountLabel">Monto del abono ($ USD)</label><button type="button" class="mix-quick-btn" id="btnUseExactBalance">Usar saldo exacto</button></div>
-      <input type="text" id="abonoAmount" inputmode="decimal" placeholder="0.00">
-      <div class="field-hint" id="abonoEquivalentHint">Equivalente: —</div>
-      <div id="abonoError" class="field-error hidden" role="alert"></div>
-      <div class="btn-grid-2 mb-3">
-        <button type="button" class="btn btn-success" id="btnRegisterAbono"><span data-icon="check"></span> Registrar Abono</button>
-        <button type="button" class="btn btn-secondary" id="btnShareDebtWhatsApp"><span data-icon="send"></span> Estado WA</button>
-      </div>
-      <div class="card-title"><span data-icon="history"></span> Historial de Fiados y Abonos</div>
-      <div id="clientLedgerList"></div>
-    </div>
-  </div>
-
-  <!-- Historial de Cierres -->
-  <div class="modal" id="historyModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3><span data-icon="history"></span> Historial de Cierres</h3><button type="button" class="modal-close-btn" data-close-modal="historyModal" aria-label="Cerrar">&times;</button></div></div>
-      <div class="text-muted mb-2" style="font-size:12px;">Los cierres automáticos sin conteo físico aparecen marcados como <strong>Pendiente de arqueo</strong>.</div>
-      <div id="closureHistoryList"></div>
-    </div>
-  </div>
-
-  <!-- Alerta de cierre automático -->
-  <div class="modal" id="autoCloseAlertModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3><span data-icon="clock"></span> Alerta de Cierre Automático</h3><button type="button" class="modal-close-btn" data-close-modal="autoCloseAlertModal" aria-label="Cerrar">&times;</button></div></div>
-      <p id="autoCloseAlertMsg" class="text-muted" style="font-size:14px;"></p>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-primary" id="btnAutoCloseNow"><span data-icon="lock"></span> Hacer Cierre Ya</button>
-        <button type="button" class="btn btn-warning" id="btnAutoClosePostpone"><span data-icon="clock"></span> Posponer 15 min</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Cierre y Arqueo -->
-  <div class="modal" id="cierreModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <div class="modal-header"><div class="modal-handle"></div><div class="modal-header-row"><h3 id="cierreModalTitle"><span data-icon="lock"></span> Cierre y Arqueo</h3><button type="button" class="modal-close-btn" data-close-modal="cierreModal" aria-label="Cerrar">&times;</button></div></div>
-      <div class="text-muted mb-2" id="cierreModeHint" style="font-size:12px;">Comparación exacta <strong>por moneda nativa</strong>: USD contra USD y Bs contra Bs.</div>
-      <div class="card-inner">
-        <div class="card-title">1. Esperado según Sistema</div>
-        <div class="list-row" style="padding:6px 0;"><span style="font-size:13px;">Efectivo Divisas ($):</span><strong class="text-accent" id="sysEfUsd">$0.00</strong></div>
-        <div class="list-row" style="padding:6px 0;"><span style="font-size:13px;">Efectivo Bolívares (Bs):</span><strong id="sysEfBs">Bs 0.00</strong></div>
-        <div class="list-row" style="padding:6px 0;"><span style="font-size:13px;">Punto de Venta (Bs):</span><strong id="sysPuntoBs">Bs 0.00</strong></div>
-        <div class="list-row" style="padding:6px 0;"><span style="font-size:13px;">Pago Móvil Neto (Bs):</span><div style="text-align:right;"><strong id="sysPmBs">Bs 0.00</strong><div class="text-muted" style="font-size:11px;" id="sysPmBreakdown"></div></div></div>
-        <div class="list-row" style="padding:6px 0;"><span class="text-warning" style="font-size:13px;">Fiados Otorgados (Crédito):</span><strong class="text-warning" id="sysFiadoUsd">$0.00</strong></div>
-        <div class="text-muted mt-1" style="font-size:11.5px; border-top:1px solid var(--border); padding-top:6px;">Referencia informativa (tasa actual <span id="cierreRefRate">50.00</span>): <strong id="cierreRefTotalUsd">$0.00</strong></div>
-      </div>
-      <div class="card-inner"><div class="card-title">2. Cotejo de Pago Móvil (Banco)</div><div id="cierrePmList" style="font-size:12.5px;"></div></div>
-      <div class="card-inner">
-        <div class="btn-row mb-2" style="justify-content:space-between;"><span class="fw-bold" style="font-size:13.5px;">3. Conteo Físico y Diferencias</span><button type="button" class="mix-quick-btn" id="btnAutoFillPhysical">Todo Cuadra</button></div>
-        <div class="input-row-2">
-          <div><label class="field-label" for="cierreEfectivoUsd">Divisas ($)</label><input type="text" id="cierreEfectivoUsd" inputmode="decimal" placeholder="0.00"><div class="field-hint" id="diffEfUsd">Dif: $0.00</div></div>
-          <div><label class="field-label" for="cierreEfectivoBs">Efectivo (Bs)</label><input type="text" id="cierreEfectivoBs" inputmode="decimal" placeholder="0.00"><div class="field-hint" id="diffEfBs">Dif: Bs 0.00</div></div>
-          <div><label class="field-label" for="cierrePuntoBs">Punto (Bs)</label><input type="text" id="cierrePuntoBs" inputmode="decimal" placeholder="0.00"><div class="field-hint" id="diffPuntoBs">Dif: Bs 0.00</div></div>
-          <div><label class="field-label" for="cierrePagoMovilBs">PM Banco (Bs)</label><input type="text" id="cierrePagoMovilBs" inputmode="decimal" placeholder="0.00"><div class="field-hint" id="diffPmBs">Dif: Bs 0.00</div></div>
-        </div>
-      </div>
-      <label class="field-label" for="cierreObs">Observaciones del Cierre (Opcional)</label>
-      <input type="text" id="cierreObs" placeholder="Ej. Caja cuadrada sin novedad">
-      <div class="modal-actions">
-        <button type="button" class="btn btn-primary" id="btnSaveAndShareCierre"><span data-icon="send"></span> Guardar Arqueo y Compartir</button>
-        <button type="button" class="btn btn-outline" data-close-modal="cierreModal">Cerrar</button>
-      </div>
-    </div>
-  </div>
 
   <script type="module" src="./js/app.js"></script>
 </body>
