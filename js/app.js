@@ -1,7 +1,12 @@
 /**
  * PagaYApp POS — Orquestador principal (v3.1)
  */
-import { getLocalDateKey, isInAppWebView, parseLocaleNumber, round2, formatBs } from './utils.js';
+import {
+  formatBs,
+  getLocalDateKey,
+  parseLocaleNumber,
+  round2
+} from './utils.js';
 import {
   buildBackupPayload,
   cleanupOldAutoWarnKeys,
@@ -13,13 +18,12 @@ import {
 import {
   applyTheme,
   closeModal,
-  hydrateStaticIcons,
+  initUiChrome,
   openModal,
+  showSwUpdateBanner,
   showToast,
   switchTab,
-  updateQuotaBanner,
-  updateSwBanner,
-  updateWebViewBanner
+  updateStorageBanner
 } from './ui.js';
 import {
   checkProfileStatus,
@@ -44,7 +48,7 @@ function renderHeader() {
 
   if (nameEl) nameEl.textContent = db.config.bizName || 'Mi Bodega';
   if (cityEl) cityEl.textContent = db.config.city || 'Venezuela';
-  if (rateEl) rateEl.textContent = `Bs ${formatBs(db.config.rate || 1)}`;
+  if (rateEl) rateEl.textContent = formatBs(db.config.rate || 1);
 }
 
 function updateBlockedOverlay() {
@@ -62,8 +66,8 @@ function updateBlockedOverlay() {
 
 function refreshQuotaStatus() {
   const res = saveDB(db);
-  if (typeof updateQuotaBanner === 'function' && res && typeof res.usagePct === 'number') {
-    updateQuotaBanner(res.usagePct);
+  if (res && res.usage) {
+    updateStorageBanner(res.usage, () => switchTab('mas'));
   }
   if (res && res.error === 'QUOTA_EXCEEDED') {
     showToast('Almacenamiento lleno. Descarga un respaldo JSON.', 'danger');
@@ -73,15 +77,21 @@ function refreshQuotaStatus() {
 /* -------------------------------------------------------------------------- */
 /* Service Worker y aviso de actualización                                    */
 /* -------------------------------------------------------------------------- */
+function applySwUpdate() {
+  if (pendingSwWorker) {
+    pendingSwWorker.postMessage({ type: 'SKIP_WAITING' });
+  }
+}
+
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
 
   navigator.serviceWorker
     .register('./sw.js', { scope: './' })
     .then((reg) => {
-      if (reg.waiting && typeof updateSwBanner === 'function') {
+      if (reg.waiting) {
         pendingSwWorker = reg.waiting;
-        updateSwBanner(true);
+        showSwUpdateBanner(applySwUpdate);
       }
 
       reg.addEventListener('updatefound', () => {
@@ -90,7 +100,7 @@ function registerServiceWorker() {
         worker.addEventListener('statechange', () => {
           if (worker.state === 'installed' && navigator.serviceWorker.controller) {
             pendingSwWorker = worker;
-            if (typeof updateSwBanner === 'function') updateSwBanner(true);
+            showSwUpdateBanner(applySwUpdate);
           }
         });
       });
@@ -136,8 +146,10 @@ function bindGlobalEvents() {
     const drawerBtn = e.target.closest('[data-drawer-tab]');
     if (drawerBtn) {
       switchTab(drawerBtn.dataset.drawerTab);
-      const drawer = document.getElementById('appDrawer');
-      if (drawer) drawer.classList.remove('open');
+      const drawer = document.getElementById('drawerPanel');
+      const backdrop = document.getElementById('drawerBackdrop');
+      if (drawer) drawer.classList.remove('active');
+      if (backdrop) backdrop.classList.remove('active');
       return;
     }
 
@@ -147,8 +159,8 @@ function bindGlobalEvents() {
       return;
     }
 
-    if (e.target.closest('#swUpdateBtn') && pendingSwWorker) {
-      pendingSwWorker.postMessage({ type: 'SKIP_WAITING' });
+    if (e.target.closest('#swUpdateBtn')) {
+      applySwUpdate();
       return;
     }
 
@@ -199,7 +211,7 @@ function bindGlobalEvents() {
       saveDB(db);
       renderHeader();
       closeModal('rateModal');
-      showToast(`Tasa actualizada: Bs ${formatBs(db.config.rate)}`, 'success');
+      showToast(`Tasa actualizada: ${formatBs(db.config.rate)}`, 'success');
       window.dispatchEvent(new CustomEvent('pagayapp:rate-changed', { detail: db.config.rate }));
     });
   }
@@ -220,7 +232,6 @@ function bindGlobalEvents() {
         db = parsed.db;
         saveDB(db);
         if (parsed.profile) {
-          // Por defecto no sobrescribe perfil a menos que se habilite luego
           saveUserProfile(userProfile || parsed.profile);
         }
         renderHeader();
@@ -246,18 +257,16 @@ function bindGlobalEvents() {
 /* Arranque                                                                   */
 /* -------------------------------------------------------------------------- */
 function init() {
-  hydrateStaticIcons();
-  db = loadDB();
+  initUiChrome();
+
+  const loaded = loadDB();
+  db = loaded.db;
   userProfile = loadUserProfile();
 
   cleanupOldAutoWarnKeys();
   applyTheme(db.config.theme || 'dark');
   renderHeader();
   updateBlockedOverlay();
-
-  if (typeof updateWebViewBanner === 'function' && isInAppWebView()) {
-    updateWebViewBanner(true);
-  }
 
   requestPersistentStorage();
   refreshQuotaStatus();
