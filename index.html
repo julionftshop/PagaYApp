@@ -527,6 +527,128 @@
     <button type="button" class="nav-item" data-tab="hoy"><span class="nav-icon" data-icon="chart"></span><span>Análisis</span></button>
   </nav>
 
+  <!-- =====================================================================
+       MODALES: INVENTARIO, CATEGORÍAS, TASA, CONVERSOR Y PLANES
+       ===================================================================== -->
+  <div id="productModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="prodModalTitle">Nuevo Producto</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="productModal" aria-label="Cerrar">&times;</button>
+      </div>
+      <input type="hidden" id="editProdId">
+
+      <label class="field-label" for="prodName">Nombre del producto *</label>
+      <input type="text" id="prodName" placeholder="Ej. Harina P.A.N. 1Kg">
+
+      <div class="btn-grid-2">
+        <div>
+          <label class="field-label" for="prodCategory">Categoría</label>
+          <select id="prodCategory"></select>
+        </div>
+        <div>
+          <label class="field-label" for="prodUnit">Se vende por</label>
+          <select id="prodUnit">
+            <option value="unidad">Unidad</option>
+            <option value="kg">Por Kilo (Kg)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-grid-2">
+        <div>
+          <label class="field-label" for="prodCost">Costo ($)</label>
+          <input type="text" id="prodCost" inputmode="decimal" placeholder="0.00">
+        </div>
+        <div>
+          <label class="field-label" for="prodMarkup">Recargo (%)</label>
+          <input type="text" id="prodMarkup" inputmode="decimal" placeholder="Ej. 30">
+        </div>
+      </div>
+
+      <div class="btn-grid-2">
+        <div>
+          <label class="field-label" for="prodPrice">Precio Venta ($) *</label>
+          <input type="text" id="prodPrice" inputmode="decimal" placeholder="0.00">
+        </div>
+        <div>
+          <label class="field-label" for="prodStock">Existencia</label>
+          <input type="text" id="prodStock" inputmode="decimal" placeholder="0">
+        </div>
+      </div>
+
+      <div id="prodPricePreview" class="field-hint mb-2">Equivalente: Bs 0.00 • Recargo sobre costo: —</div>
+      <div id="prodError" class="field-error hidden" role="alert"></div>
+
+      <button type="button" class="btn btn-primary mb-2" id="btnSaveProduct">Guardar Producto</button>
+      <button type="button" class="btn btn-danger-outline hidden" id="deleteProdBtn">Eliminar Producto</button>
+    </div>
+  </div>
+
+  <div id="categoriesModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Categorías</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="categoriesModal" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="input-with-btn mb-2">
+        <input type="text" id="newCategoryInput" placeholder="Nueva categoría (ej. Charcutería)">
+        <button type="button" class="btn btn-primary btn-sm" id="btnAddCategory">Añadir</button>
+      </div>
+      <div id="categoryError" class="field-error hidden" role="alert"></div>
+      <div id="categoriesList"></div>
+    </div>
+  </div>
+
+  <div id="rateModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Tasa del Dólar</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="rateModal" aria-label="Cerrar">&times;</button>
+      </div>
+      <label class="field-label" for="inputRate">Tasa actual (Bs por $1 USD)</label>
+      <input type="text" id="inputRate" inputmode="decimal" placeholder="Ej. 50.00">
+      <button type="button" class="btn btn-primary" id="btnSaveRate">Guardar Tasa</button>
+    </div>
+  </div>
+
+  <div id="calcModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Conversor $ ↔ Bs</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="calcModal" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="text-muted mb-2" style="font-size:12px;">Tasa actual: <strong id="calcRateLabel">50.00 Bs/$</strong></div>
+      <label class="field-label" for="calcUsdInput">Dólares ($)</label>
+      <input type="text" id="calcUsdInput" inputmode="decimal" placeholder="0.00">
+      <label class="field-label" for="calcBsInput">Bolívares (Bs)</label>
+      <input type="text" id="calcBsInput" inputmode="decimal" placeholder="0.00">
+      <button type="button" class="btn btn-outline" id="btnClearCalc">Limpiar</button>
+    </div>
+  </div>
+
+  <div id="plansModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Planes PagaYApp</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="plansModal" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="card-inner mb-2">
+        <div class="fw-extrabold">Plan Básico — Gratis</div>
+        <div class="text-muted" style="font-size:12px;">Punto de venta, inventario, catálogo WA y fiados en USD.</div>
+      </div>
+      <div class="card-inner mb-2">
+        <div class="fw-extrabold text-accent">Plan Evolución — $25/mes</div>
+        <div class="text-muted" style="font-size:12px;">Ventas complementarias, catálogo virtual web y soporte prioritario.</div>
+      </div>
+      <div class="card-inner mb-3">
+        <div class="fw-extrabold">Plan Full — Personalizado</div>
+        <div class="text-muted" style="font-size:12px;">Multi-cajero, reportes avanzados y acompañamiento completo.</div>
+      </div>
+      <button type="button" class="btn btn-primary" id="btnRequestPlanUpgrade">Solicitar Plan Evolución por WhatsApp</button>
+    </div>
+  </div>
+
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>
