@@ -1,6 +1,6 @@
 /**
- * PagaYApp — Orquestador principal (v3.2)
- * Conecta Login, Registro (3 pasos), Perfil, Control de Planes y Bloqueo via Google Apps Script
+- PagaYApp — Orquestador principal (v3.2)
+- Conecta Login, Registro (3 pasos), Perfil, Control de Planes y Bloqueo via Google Apps Script
  */
 import {
   formatBs,
