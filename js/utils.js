@@ -1,4 +1,3 @@
-(all agent edits)
 /**
 - PagaYApp POS — Utilidades transversales (v3.1)
  *
