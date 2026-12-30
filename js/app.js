@@ -1,6 +1,6 @@
 /**
-- PagaYApp — Orquestador principal (v3.2)
-- Conecta Login, Registro (3 pasos), Perfil, Control de Planes y Bloqueo via Google Apps Script
+ * PagaYApp — Orquestador principal (v3.4)
+ * Conecta Login, Registro (3 pasos), Perfil, Control de Planes, Aviso Día 26 / Corte Día 5 y Bloqueo via Google Apps Script
  */
 import {
   formatBs,
@@ -38,6 +38,7 @@ let db = null;
 let userProfile = null;
 let pendingSwWorker = null;
 let currentRegStep = 1;
+let expiryWarnShown = false;
 
 /* -------------------------------------------------------------------------- */
 /* Helpers de UI global y Perfil                                              */
@@ -68,6 +69,28 @@ function clearInlineError(id) {
   if (!el) return;
   el.textContent = '';
   el.classList.add('hidden');
+}
+
+function checkExpirationWarning(planName) {
+  if (expiryWarnShown) return;
+  const plan = String(userProfile?.plan || 'BASICO').toUpperCase();
+  const status = String(userProfile?.status || '').toLowerCase();
+  const expStr = userProfile?.expiresAt || '';
+
+  if (plan === 'BASICO' || status === 'suspended' || !expStr) return;
+
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const vence = new Date(`${expStr}T00:00:00`);
+  if (Number.isNaN(vence.getTime())) return;
+
+  const diffDias = Math.ceil((vence - hoy) / (1000 * 60 * 60 * 24));
+  const esDia26 = hoy.getDate() === 26;
+  if (diffDias >= 0 && (esDia26 || diffDias <= 5)) {
+    expiryWarnShown = true;
+    const cuando = diffDias === 0 ? 'hoy' : `en ${diffDias} día(s)`;
+    showToast(`Tu plan ${planName} vence ${cuando} (corte día 5). Renueva para evitar suspensión.`, 'warning');
+  }
 }
 
 function renderHeader() {
@@ -105,6 +128,9 @@ function renderHeader() {
   if (cfgRif && !cfgRif.matches(':focus')) cfgRif.value = db.config.rif || '';
   if (cfgPhone && !cfgPhone.matches(':focus')) cfgPhone.value = db.config.phone || userProfile?.whatsapp || '';
   if (cfgCity && !cfgCity.matches(':focus')) cfgCity.value = db.config.city || '';
+
+  // Aviso de vencimiento dentro de la app (día 26 o últimos 5 días antes del corte)
+  checkExpirationWarning(planName);
 }
 
 function closeDrawer() {
@@ -203,6 +229,7 @@ async function handleLogin() {
     userProfile = {
       id: data.id,
       nombre: data.nombre || '',
+      whatsapp: data.whatsapp || '',
       bizName: data.bizName || '',
       plan: data.plan || 'BASICO',
       status: data.status || 'active',
@@ -211,11 +238,13 @@ async function handleLogin() {
     };
     saveUserProfile(userProfile);
 
-    if (data.bizName) {
-      db.config.bizName = data.bizName;
-      saveDB(db);
-    }
+    if (data.bizName) db.config.bizName = data.bizName;
+    if (data.whatsapp) db.config.phone = data.whatsapp;
+    if (data.city) db.config.city = data.city;
+    if (data.rif) db.config.rif = data.rif;
+    saveDB(db);
 
+    expiryWarnShown = false;
     hideOverlay('loginOverlay');
     renderHeader();
     updateBlockedOverlay();
@@ -295,6 +324,7 @@ async function handleRegister() {
     db.config.rate = round2(rateVal);
     saveDB(db);
 
+    expiryWarnShown = false;
     hideOverlay('userRegisterOverlay');
     showOverlay('welcomePlanOverlay');
     renderHeader();
@@ -454,6 +484,7 @@ function bindGlobalEvents() {
       localStorage.removeItem('pagayapp_user_profile_v3');
       localStorage.removeItem('pagayapp_user');
       userProfile = null;
+      expiryWarnShown = false;
       showOverlay('loginOverlay');
       showToast('Sesión cerrada.', 'info');
       return;
