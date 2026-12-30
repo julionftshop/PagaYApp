@@ -1,5 +1,6 @@
 /**
- * PagaYApp POS — Orquestador principal (v3.1)
+ * PagaYApp — Orquestador principal (v3.2)
+ * Conecta Login, Registro (3 pasos), Control de Planes y Bloqueo via Google Apps Script
  */
 import {
   formatBs,
@@ -26,34 +27,81 @@ import {
   updateStorageBanner
 } from './ui.js';
 import {
-  checkProfileStatus,
-  isProfileSuspended,
   loadUserProfile,
-  saveUserProfile,
-  syncRegisterProfile
+  saveUserProfile
 } from './sync.js';
+
+const API_URL = 'https://script.google.com/macros/s/AKfycbxLP-Onr3bs9hYgY3ztHveCo0Xmle3S4DDUFtLBH21m8QLIyG7JZZm6ok8RuQBc6IjWxQ/exec';
+const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
 let db = null;
 let userProfile = null;
 let pendingSwWorker = null;
+let currentRegStep = 1;
 
 /* -------------------------------------------------------------------------- */
-/* Helpers de UI global                                                       */
+/* Helpers de UI global y Perfil                                              */
 /* -------------------------------------------------------------------------- */
+function showOverlay(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add('active');
+  el.setAttribute('aria-hidden', 'false');
+}
+
+function hideOverlay(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('active');
+  el.setAttribute('aria-hidden', 'true');
+}
+
+function showInlineError(id, msg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+
+function clearInlineError(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = '';
+  el.classList.add('hidden');
+}
+
 function renderHeader() {
   if (!db) return;
   const nameEl = document.getElementById('headerBizName');
   const subEl = document.getElementById('headerBizSub');
   const rateEl = document.getElementById('headerRate');
+  const planEl = document.getElementById('dashPlanLabel');
+  const idEl = document.getElementById('cfgAssignedId');
+  const statusEl = document.getElementById('userAccessStatusText');
 
-  if (nameEl) nameEl.textContent = db.config.bizName || 'Mi Negocio';
+  if (nameEl) nameEl.textContent = db.config.bizName || userProfile?.bizName || 'Mi Negocio';
   if (subEl) subEl.textContent = db.config.city || 'Comercio • Principal';
   if (rateEl) rateEl.textContent = formatBs(db.config.rate || 1).replace(/^Bs\s*/i, '');
+
+  const plan = (userProfile?.plan || 'BASICO').toUpperCase();
+  const planName = plan === 'FULL' ? 'Full' : plan === 'EVOLUCION' ? 'Evolución' : 'Básico';
+  if (planEl) planEl.textContent = planName;
+  if (idEl) idEl.textContent = userProfile?.id || 'Sin asignar';
+
+  if (statusEl) {
+    const st = (userProfile?.status || 'active').toLowerCase();
+    const label = st === 'suspended' ? 'Suspendido' : st === 'pending' ? 'Pendiente' : 'Activo';
+    const exp = userProfile?.expiresAt ? ` • Vence: ${userProfile.expiresAt}` : '';
+    statusEl.textContent = `Estado: ${label} • Plan ${planName}${exp}`;
+  }
 }
 
 function closeDrawer() {
   const drawer = document.getElementById('drawerPanel');
   const backdrop = document.getElementById('drawerBackdrop');
+  if (document.activeElement && drawer?.contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
   if (drawer) {
     drawer.classList.remove('active');
     drawer.setAttribute('aria-hidden', 'true');
@@ -69,17 +117,14 @@ function updateThemeUI(theme) {
 }
 
 function updateBlockedOverlay() {
-  const overlay = document.getElementById('accessLockOverlay');
   const idEl = document.getElementById('accessLockId');
-  if (!overlay) return;
+  const status = String(userProfile?.status || '').toLowerCase();
 
-  if (isProfileSuspended(userProfile)) {
-    overlay.classList.add('active');
-    overlay.setAttribute('aria-hidden', 'false');
-    if (idEl) idEl.textContent = userProfile.id;
+  if (userProfile && status === 'suspended') {
+    showOverlay('accessLockOverlay');
+    if (idEl) idEl.textContent = userProfile.id || '-';
   } else {
-    overlay.classList.remove('active');
-    overlay.setAttribute('aria-hidden', 'true');
+    hideOverlay('accessLockOverlay');
   }
 }
 
@@ -101,7 +146,176 @@ function openCalcModal() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Service Worker y aviso de actualización                                    */
+/* API Google Apps Script (Login / Register / Check)                          */
+/* -------------------------------------------------------------------------- */
+async function apiPost(payload) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  return res.json();
+}
+
+function setRegStep(step) {
+  currentRegStep = step;
+  [1, 2, 3].forEach((n) => {
+    const stepEl = document.getElementById(`regStep${n}`);
+    const dotEl = document.getElementById(`stepDot${n}`);
+    if (stepEl) stepEl.classList.toggle('active', n === step);
+    if (dotEl) {
+      dotEl.classList.toggle('active', n === step);
+      dotEl.classList.toggle('done', n < step);
+    }
+  });
+}
+
+async function handleLogin() {
+  clearInlineError('loginError');
+  const loginUser = document.getElementById('loginUser')?.value.trim() || '';
+  const loginPin = document.getElementById('loginPin')?.value.trim() || '';
+  const btn = document.getElementById('btnDoLogin');
+
+  if (!loginUser || !loginPin) {
+    showInlineError('loginError', 'Ingresa tu correo/WhatsApp y tu contraseña.');
+    return;
+  }
+
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = 'Verificando...'; }
+    const data = await apiPost({ action: 'login', user: loginUser, pin: loginPin });
+    if (!data.ok) {
+      showInlineError('loginError', data.message || 'Credenciales incorrectas.');
+      return;
+    }
+
+    userProfile = {
+      id: data.id,
+      nombre: data.nombre || '',
+      bizName: data.bizName || '',
+      plan: data.plan || 'BASICO',
+      status: data.status || 'active',
+      expiresAt: data.expiresAt || '',
+      pendingSync: false
+    };
+    saveUserProfile(userProfile);
+
+    if (data.bizName) {
+      db.config.bizName = data.bizName;
+      saveDB(db);
+    }
+
+    hideOverlay('loginOverlay');
+    renderHeader();
+    updateBlockedOverlay();
+    showToast(`¡Bienvenido, ${data.nombre || 'comercio'}!`, 'success');
+  } catch {
+    showInlineError('loginError', 'No hay conexión con el servidor. Intenta de nuevo.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Iniciar sesión'; }
+  }
+}
+
+async function handleRegister() {
+  clearInlineError('regError3');
+  const rateVal = parseLocaleNumber(document.getElementById('regRate')?.value || '');
+  const termsOk = document.getElementById('regTerms')?.checked;
+
+  if (Number.isNaN(rateVal) || rateVal <= 0) {
+    showInlineError('regError3', 'Ingresa una tasa del dólar válida mayor a 0.');
+    return;
+  }
+  if (!termsOk) {
+    showInlineError('regError3', 'Debes aceptar los términos de uso.');
+    return;
+  }
+
+  const nombre = document.getElementById('regNombre')?.value.trim() || '';
+  const cedulaTipo = document.getElementById('regCedulaTipo')?.value || 'V';
+  const cedulaNum = document.getElementById('regCedulaNum')?.value.trim() || '';
+  const whatsapp = document.getElementById('regWhatsapp')?.value.trim() || '';
+  const correo = document.getElementById('regCorreo')?.value.trim() || '';
+  const pin = document.getElementById('regPin')?.value.trim() || '';
+  const bizName = document.getElementById('regBizName')?.value.trim() || '';
+  const bizType = document.getElementById('regBizType')?.value || 'Bodega / Abasto';
+  const city = document.getElementById('regCity')?.value.trim() || '';
+  const rif = document.getElementById('regRif')?.value.trim() || '';
+  const newId = userProfile?.id || `PYA-${Math.floor(10000 + Math.random() * 90000)}`;
+  const btn = document.getElementById('btnSubmitRegister');
+
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = 'Registrando...'; }
+    const data = await apiPost({
+      action: 'register',
+      id: newId,
+      nombre,
+      cedula: cedulaNum ? `${cedulaTipo}-${cedulaNum}` : '',
+      whatsapp,
+      correo,
+      pin,
+      bizName,
+      bizType,
+      city,
+      rif
+    });
+
+    if (!data.ok) {
+      showInlineError('regError3', data.message || 'No se pudo completar el registro.');
+      return;
+    }
+
+    userProfile = {
+      id: data.id || newId,
+      nombre,
+      bizName,
+      plan: data.plan || 'BASICO',
+      status: data.status || 'active',
+      expiresAt: data.expiresAt || '',
+      pendingSync: false
+    };
+    saveUserProfile(userProfile);
+
+    db.config.bizName = bizName;
+    db.config.bizType = bizType;
+    db.config.city = city;
+    db.config.rif = rif;
+    db.config.rate = round2(rateVal);
+    saveDB(db);
+
+    hideOverlay('userRegisterOverlay');
+    showOverlay('welcomePlanOverlay');
+    renderHeader();
+    updateBlockedOverlay();
+  } catch {
+    showInlineError('regError3', 'Sin conexión al servidor. Revisa tu internet e intenta de nuevo.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Finalizar y Entrar'; }
+  }
+}
+
+async function runBackgroundSync({ force = false } = {}) {
+  if (!userProfile || !userProfile.id || !navigator.onLine) return;
+
+  try {
+    const data = await apiPost({ action: 'check', id: userProfile.id });
+    if (data && data.ok && data.registered) {
+      userProfile.plan = data.plan || userProfile.plan || 'BASICO';
+      userProfile.status = data.status || userProfile.status || 'active';
+      userProfile.expiresAt = data.expiresAt || '';
+      saveUserProfile(userProfile);
+      renderHeader();
+      updateBlockedOverlay();
+      if (force) showToast('Estado verificado correctamente.', 'success');
+    } else if (force) {
+      showToast('No se encontró tu ID en la nube.', 'warning');
+    }
+  } catch {
+    if (force) showToast('Sin conexión para validar el estado.', 'warning');
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Service Worker                                                             */
 /* -------------------------------------------------------------------------- */
 function applySwUpdate() {
   if (pendingSwWorker) {
@@ -119,7 +333,6 @@ function registerServiceWorker() {
         pendingSwWorker = reg.waiting;
         showSwUpdateBanner(applySwUpdate);
       }
-
       reg.addEventListener('updatefound', () => {
         const worker = reg.installing;
         if (!worker) return;
@@ -131,9 +344,7 @@ function registerServiceWorker() {
         });
       });
     })
-    .catch(() => {
-      // Silencioso en entornos sin HTTPS
-    });
+    .catch(() => {});
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     window.location.reload();
@@ -141,35 +352,18 @@ function registerServiceWorker() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Sincronización en segundo plano                                            */
-/* -------------------------------------------------------------------------- */
-async function runBackgroundSync({ force = false } = {}) {
-  if (!userProfile || !navigator.onLine) return;
-
-  if (userProfile.pendingSync) {
-    const reg = await syncRegisterProfile(userProfile, db.config);
-    userProfile = reg.profile;
-  } else {
-    const chk = await checkProfileStatus(userProfile, { force });
-    userProfile = chk.profile;
-  }
-
-  updateBlockedOverlay();
-}
-
-/* -------------------------------------------------------------------------- */
-/* Eventos globales (delegación, cero handlers inline)                        */
+/* Eventos globales                                                           */
 /* -------------------------------------------------------------------------- */
 function bindGlobalEvents() {
   document.addEventListener('click', (e) => {
-    // 1. Tabs inferiores
+    // Tabs inferiores y tarjetas del dashboard
     const tabBtn = e.target.closest('[data-tab]');
     if (tabBtn) {
       switchTab(tabBtn.dataset.tab);
       return;
     }
 
-    // 2. Navegación del menú lateral (Drawer)
+    // Navegación del Drawer
     const drawerBtn = e.target.closest('[data-drawer-tab]');
     if (drawerBtn) {
       switchTab(drawerBtn.dataset.drawerTab);
@@ -177,12 +371,11 @@ function bindGlobalEvents() {
       return;
     }
 
-    // 3. Acciones del menú lateral (Conversor, Tema, Planes, Soporte)
+    // Acciones del Drawer / Header
     const drawerAction = e.target.closest('[data-drawer-action]');
     if (drawerAction) {
       const action = drawerAction.dataset.drawerAction;
       closeDrawer();
-
       if (action === 'calc') {
         openCalcModal();
       } else if (action === 'theme') {
@@ -193,46 +386,97 @@ function bindGlobalEvents() {
       } else if (action === 'plans') {
         openModal('plansModal');
       } else if (action === 'support') {
-        const msg = encodeURIComponent('Hola, necesito soporte con PagaYApp POS.');
+        const msg = encodeURIComponent('Hola, necesito soporte con PagaYApp.');
         window.open(`https://wa.me/584243078219?text=${msg}`, '_blank', 'noopener');
       }
       return;
     }
 
-    // 4. Botones de abrir conversor ($ <-> Bs)
-    if (e.target.closest('[data-open-calc]')) {
-      openCalcModal();
+    // Login / Registro / Bienvenida
+    if (e.target.closest('#btnDoLogin')) { handleLogin(); return; }
+    if (e.target.closest('#btnGoToRegister')) {
+      hideOverlay('loginOverlay');
+      setRegStep(1);
+      showOverlay('userRegisterOverlay');
+      return;
+    }
+    if (e.target.closest('#btnRegNext1')) {
+      clearInlineError('regError1');
+      const nombre = document.getElementById('regNombre')?.value.trim() || '';
+      const whatsapp = document.getElementById('regWhatsapp')?.value.trim() || '';
+      const correo = document.getElementById('regCorreo')?.value.trim() || '';
+      const pin = document.getElementById('regPin')?.value.trim() || '';
+      if (!nombre || !whatsapp || !correo) {
+        showInlineError('regError1', 'Completa nombre, WhatsApp y correo.');
+        return;
+      }
+      if (!PASSWORD_REGEX.test(pin)) {
+        showInlineError('regError1', 'La contraseña debe tener mínimo 8 caracteres, al menos 1 letra, 1 número y 1 símbolo (!@#$...).');
+        return;
+      }
+      setRegStep(2);
+      return;
+    }
+    if (e.target.closest('#btnRegBack2')) { setRegStep(1); return; }
+    if (e.target.closest('#btnRegNext2')) {
+      clearInlineError('regError2');
+      const bizName = document.getElementById('regBizName')?.value.trim() || '';
+      if (!bizName) {
+        showInlineError('regError2', 'Ingresa el nombre comercial de tu negocio.');
+        return;
+      }
+      setRegStep(3);
+      return;
+    }
+    if (e.target.closest('#btnRegBack3')) { setRegStep(2); return; }
+    if (e.target.closest('#btnSubmitRegister')) { handleRegister(); return; }
+    if (e.target.closest('#btnStartAfterWelcome')) {
+      hideOverlay('welcomePlanOverlay');
+      switchTab('inicio');
       return;
     }
 
-    // 5. Botón "Ver Planes" en Más
-    if (e.target.closest('#btnOpenPlans')) {
-      openModal('plansModal');
+    // Cerrar sesión
+    if (e.target.closest('#btnLogout')) {
+      localStorage.removeItem('pagayapp_user_profile_v3');
+      localStorage.removeItem('pagayapp_user');
+      userProfile = null;
+      showOverlay('loginOverlay');
+      showToast('Sesión cerrada.', 'info');
       return;
     }
 
-    // 6. Botón "Solicitar Plan Evolución" dentro del modal de Planes
+    // Verificar estado
+    if (e.target.closest('#btnVerifyAccess') || e.target.closest('#btnRetryAccessCheck')) {
+      showToast('Verificando estado con el servidor...', 'info');
+      runBackgroundSync({ force: true });
+      return;
+    }
+
+    // Copiar ID de negocio
+    if (e.target.closest('#btnCopyStoreId')) {
+      const id = userProfile?.id || '';
+      if (id && navigator.clipboard) {
+        navigator.clipboard.writeText(id);
+        showToast('Código copiado.', 'success');
+      }
+      return;
+    }
+
+    // Calculadora / Planes / Modales
+    if (e.target.closest('[data-open-calc]')) { openCalcModal(); return; }
+    if (e.target.closest('#btnOpenPlans')) { openModal('plansModal'); return; }
     if (e.target.closest('#btnRequestPlanUpgrade')) {
       const id = userProfile?.id || 'Sin asignar';
-      const msg = encodeURIComponent(`Hola, quiero solicitar el Plan Evolución para mi negocio (ID: ${id}).`);
+      const msg = encodeURIComponent(`Hola, quiero solicitar el Plan Evolución ($25/mes) para mi negocio (ID: ${id}).`);
       window.open(`https://wa.me/584243078219?text=${msg}`, '_blank', 'noopener');
       return;
     }
 
-    // 7. Cerrar modales
     const closeBtn = e.target.closest('[data-close-modal]');
-    if (closeBtn) {
-      closeModal(closeBtn.dataset.closeModal);
-      return;
-    }
+    if (closeBtn) { closeModal(closeBtn.dataset.closeModal); return; }
+    if (e.target.closest('#swUpdateBtn')) { applySwUpdate(); return; }
 
-    // 8. Actualizar Service Worker
-    if (e.target.closest('#swUpdateBtn')) {
-      applySwUpdate();
-      return;
-    }
-
-    // 9. Abrir modal de Tasa del Dólar
     if (e.target.closest('#btnOpenRate')) {
       const input = document.getElementById('inputRate');
       if (input) input.value = String(db.config.rate || '');
@@ -240,14 +484,6 @@ function bindGlobalEvents() {
       return;
     }
 
-    // 10. Reintentar validación desde pantalla de bloqueo
-    if (e.target.closest('#btnRetryAccessCheck')) {
-      showToast('Verificando estado con el servidor...', 'info');
-      runBackgroundSync({ force: true });
-      return;
-    }
-
-    // 11. Limpiar conversor
     if (e.target.closest('#btnClearCalc')) {
       const usd = document.getElementById('calcUsdInput');
       const bs = document.getElementById('calcBsInput');
@@ -256,13 +492,6 @@ function bindGlobalEvents() {
       return;
     }
 
-    // 12. Volver desde Catálogo a Vender
-    if (e.target.closest('#btnCatalogBack')) {
-      switchTab('vender');
-      return;
-    }
-
-    // 13. Exportar respaldo JSON
     if (e.target.closest('#btnExportBackup')) {
       const payload = buildBackupPayload(db);
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -276,7 +505,18 @@ function bindGlobalEvents() {
     }
   });
 
-  // Conversor rápido $ <-> Bs en tiempo real
+  // Mostrar/ocultar campo RIF en registro
+  document.addEventListener('change', (e) => {
+    if (e.target.name === 'regLegal') {
+      const wrap = document.getElementById('regRifWrap');
+      const isReg = e.target.value === 'registrado';
+      if (wrap) wrap.classList.toggle('hidden', !isReg);
+      document.getElementById('cardUnreg')?.classList.toggle('selected', !isReg);
+      document.getElementById('cardReg')?.classList.toggle('selected', isReg);
+    }
+  });
+
+  // Conversor rápido $ <-> Bs
   const calcUsd = document.getElementById('calcUsdInput');
   const calcBs = document.getElementById('calcBsInput');
   if (calcUsd && calcBs) {
@@ -326,9 +566,7 @@ function bindGlobalEvents() {
         }
         db = parsed.db;
         saveDB(db);
-        if (parsed.profile) {
-          saveUserProfile(userProfile || parsed.profile);
-        }
+        if (parsed.profile) saveUserProfile(userProfile || parsed.profile);
         renderHeader();
         applyTheme(db.config.theme);
         updateThemeUI(db.config.theme);
@@ -342,7 +580,6 @@ function bindGlobalEvents() {
     });
   }
 
-  // Reanudación y conexión
   window.addEventListener('online', () => runBackgroundSync({ force: false }));
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') runBackgroundSync({ force: false });
@@ -364,13 +601,19 @@ function init() {
   applyTheme(currentTheme);
   updateThemeUI(currentTheme);
   renderHeader();
-  updateBlockedOverlay();
 
   requestPersistentStorage();
   refreshQuotaStatus();
   bindGlobalEvents();
   registerServiceWorker();
-  runBackgroundSync({ force: false });
+
+  // Si NO hay sesión guardada -> mostrar siempre Inicio de Sesión primero
+  if (!userProfile || !userProfile.id) {
+    showOverlay('loginOverlay');
+  } else {
+    updateBlockedOverlay();
+    runBackgroundSync({ force: false });
+  }
 }
 
 document.addEventListener('DOMContentLoaded', init);
