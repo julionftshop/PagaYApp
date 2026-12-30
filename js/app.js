@@ -30,6 +30,7 @@ import {
   loadUserProfile,
   saveUserProfile
 } from './sync.js';
+import { createInventoryController } from './inventory.js';
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbxLP-Onr3bs9hYgY3ztHveCo0Xmle3S4DDUFtLBH21m8QLIyG7JZZm6ok8RuQBc6IjWxQ/exec';
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
@@ -39,6 +40,7 @@ let userProfile = null;
 let pendingSwWorker = null;
 let currentRegStep = 1;
 let expiryWarnShown = false;
+let inventoryCtrl = null;
 
 /* -------------------------------------------------------------------------- */
 /* Helpers de UI global y Perfil                                              */
@@ -105,6 +107,12 @@ function renderHeader() {
   if (nameEl) nameEl.textContent = db.config.bizName || userProfile?.bizName || 'Mi Negocio';
   if (subEl) subEl.textContent = db.config.city || 'Comercio • Principal';
   if (rateEl) rateEl.textContent = formatBs(db.config.rate || 1).replace(/^Bs\s*/i, '');
+
+  const prodCountEl = document.getElementById('dashProdCount');
+  if (prodCountEl) {
+    const total = Array.isArray(db.products) ? db.products.length : 0;
+    prodCountEl.textContent = `${total} producto${total === 1 ? '' : 's'} en inventario`;
+  }
 
   const plan = (userProfile?.plan || 'BASICO').toUpperCase();
   const planName = plan === 'FULL' ? 'Full' : plan === 'EVOLUCION' ? 'Evolución' : 'Básico';
@@ -678,6 +686,25 @@ function init() {
   requestPersistentStorage();
   refreshQuotaStatus();
   bindGlobalEvents();
+
+  inventoryCtrl = createInventoryController({
+    getDb: () => db,
+    saveAndNotify: () => {
+      refreshQuotaStatus();
+      renderHeader();
+    },
+    onInventoryChanged: () => renderHeader(),
+    onProductSelected: (prod) => {
+      showToast(`${prod.name} seleccionado (pronto se conecta a Caja)`, 'info');
+    },
+    onProductDeleted: () => renderHeader()
+  });
+  inventoryCtrl.renderAll();
+
+  window.addEventListener('pagayapp:rate-changed', () => {
+    inventoryCtrl?.renderAll();
+  });
+
   registerServiceWorker();
 
   // Si NO hay sesión guardada -> mostrar siempre Inicio de Sesión primero
