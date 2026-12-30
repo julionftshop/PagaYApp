@@ -4,7 +4,7 @@
 import { getLocalDateKey, isInAppWebView, parseLocaleNumber, round2, formatBs } from './utils.js';
 import {
   buildBackupPayload,
-  cleanOldAutoWarnings,
+  cleanupOldAutoWarnKeys,
   loadDB,
   parseAndValidateBackup,
   requestPersistentStorage,
