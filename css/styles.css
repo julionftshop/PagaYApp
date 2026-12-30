@@ -697,3 +697,41 @@ input[readonly] { opacity: 0.78; }
   #printableReceiptArea { display: block !important; width: 100% !important; max-width: 58mm !important; margin: 0 auto !important; padding: 2mm !important; font-size: 10.5px !important; border: none !important; box-shadow: none !important; }
   @page { margin: 2mm; }
 }
+/* Modales (Inventario, Categorías, Tasa, Conversor y Planes) */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1200;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.active {
+  display: flex;
+}
+.modal-content {
+  width: 100%;
+  max-width: 440px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--card-bg, #1c1c21);
+  border: 1px solid var(--border, #2e2e36);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.modal-header h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
