@@ -250,7 +250,7 @@ function init() {
   db = loadDB();
   userProfile = loadUserProfile();
 
-  cleanOldAutoWarnings();
+  cleanupOldAutoWarnKeys();
   applyTheme(db.config.theme || 'dark');
   renderHeader();
   updateBlockedOverlay();
