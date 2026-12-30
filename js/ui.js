@@ -1,14 +1,14 @@
 /**
-- PagaYApp POS — Utilidades de Interfaz (v3.1)
+ * PagaYApp — Utilidades de Interfaz (v3.1)
  *
-- Responsabilidades:
-- - Iconos SVG en línea
-- - Toasts semánticos (info, success, warning, danger)
-- - Modales bottom-sheet scrollables (92dvh) y confirmación propia (reemplaza confirm())
-- - Drawer lateral y navegación por `data-tab`
-- - Tema oscuro/claro + meta theme-color
-- - Banners de sistema (WebView embebido, actualización SW, cuota localStorage)
-- - Empty states accionables y compartir texto con fallbacks
+ * Responsabilidades:
+ * - Iconos SVG en línea
+ * - Toasts semánticos (info, success, warning, danger)
+ * - Modales bottom-sheet scrollables (92dvh) y confirmación propia (reemplaza confirm())
+ * - Drawer lateral y navegación por `data-tab`
+ * - Tema oscuro/claro + meta theme-color
+ * - Banners de sistema (WebView embebido, actualización SW, cuota localStorage)
+ * - Empty states accionables y compartir texto con fallbacks
  */
 
 import { escapeHtml, isInAppWebView } from './utils.js';
@@ -94,17 +94,20 @@ export function showToast(msg, type = 'info', durationMs = 2800) {
 
 export function applyTheme(theme) {
   const t = theme === 'light' ? 'light' : 'dark';
+  const isLight = t === 'light';
   document.documentElement.setAttribute('data-theme', t);
+  document.body.classList.toggle('light-mode', isLight);
+  document.body.classList.toggle('theme-light', isLight);
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', t === 'light' ? '#fcfd96' : '#00003a');
+    metaTheme.setAttribute('content', isLight ? '#facc15' : '#141417');
   }
 
   const label = document.getElementById('drawerThemeLabel');
   const icon = document.getElementById('drawerThemeIcon');
-  if (label) label.textContent = t === 'light' ? 'Modo oscuro' : 'Modo claro';
-  if (icon) icon.innerHTML = uiIcon(t === 'light' ? 'moon' : 'sun');
+  if (label) label.textContent = isLight ? 'Modo oscuro' : 'Modo claro';
+  if (icon) icon.innerHTML = uiIcon(isLight ? 'moon' : 'sun');
 }
 
 /* -------------------------------------------------------------------------- */
@@ -137,6 +140,7 @@ export function closeModal(id) {
     resolve(false);
   }
 }
+
 export function closeAllModals() {
   document.querySelectorAll('.modal.active').forEach((m) => {
     m.classList.remove('active');
@@ -151,7 +155,7 @@ export function closeAllModals() {
 }
 
 /**
-- Reemplaza `window.confirm()` con un bottom-sheet accesible y consistente en WebViews móviles.
+ * Reemplaza `window.confirm()` con un bottom-sheet accesible y consistente en WebViews móviles.
  */
 export function confirmDialog({
   title = 'Confirmar acción',
@@ -316,7 +320,7 @@ export function showSwUpdateBanner(onReload) {
   banner.innerHTML = `
     <div class="pwa-banner-body">
       ${uiIcon('refresh')}
-      <span>Hay una nueva versión disponible de PagaYApp POS.</span>
+      <span>Hay una nueva versión disponible de PagaYApp.</span>
     </div>
     <div class="pwa-banner-actions">
       <button type="button" class="pwa-banner-btn" id="btnApplySwUpdate">Actualizar</button>
