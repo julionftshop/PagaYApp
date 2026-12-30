@@ -43,24 +43,43 @@ let pendingSwWorker = null;
 function renderHeader() {
   if (!db) return;
   const nameEl = document.getElementById('headerBizName');
-  const cityEl = document.getElementById('headerBizCity');
-  const rateEl = document.getElementById('headerRateBtn');
+  const subEl = document.getElementById('headerBizSub');
+  const rateEl = document.getElementById('headerRate');
 
-  if (nameEl) nameEl.textContent = db.config.bizName || 'Mi Bodega';
-  if (cityEl) cityEl.textContent = db.config.city || 'Venezuela';
-  if (rateEl) rateEl.textContent = formatBs(db.config.rate || 1);
+  if (nameEl) nameEl.textContent = db.config.bizName || 'Mi Negocio';
+  if (subEl) subEl.textContent = db.config.city || 'Comercio • Principal';
+  if (rateEl) rateEl.textContent = formatBs(db.config.rate || 1).replace(/^Bs\s*/i, '');
+}
+
+function closeDrawer() {
+  const drawer = document.getElementById('drawerPanel');
+  const backdrop = document.getElementById('drawerBackdrop');
+  if (drawer) {
+    drawer.classList.remove('active');
+    drawer.setAttribute('aria-hidden', 'true');
+  }
+  if (backdrop) backdrop.classList.remove('active');
+}
+
+function updateThemeUI(theme) {
+  const label = document.getElementById('drawerThemeLabel');
+  if (label) {
+    label.textContent = theme === 'dark' ? 'Modo claro' : 'Modo oscuro';
+  }
 }
 
 function updateBlockedOverlay() {
-  const overlay = document.getElementById('suspendedOverlay');
-  const idEl = document.getElementById('suspendedUserId');
+  const overlay = document.getElementById('accessLockOverlay');
+  const idEl = document.getElementById('accessLockId');
   if (!overlay) return;
 
   if (isProfileSuspended(userProfile)) {
-    overlay.classList.remove('hidden');
+    overlay.classList.add('active');
+    overlay.setAttribute('aria-hidden', 'false');
     if (idEl) idEl.textContent = userProfile.id;
   } else {
-    overlay.classList.add('hidden');
+    overlay.classList.remove('active');
+    overlay.setAttribute('aria-hidden', 'true');
   }
 }
 
@@ -72,6 +91,13 @@ function refreshQuotaStatus() {
   if (res && res.error === 'QUOTA_EXCEEDED') {
     showToast('Almacenamiento lleno. Descarga un respaldo JSON.', 'danger');
   }
+}
+
+function openCalcModal() {
+  const rate = Number(db?.config?.rate || 50);
+  const label = document.getElementById('calcRateLabel');
+  if (label) label.textContent = `${rate.toFixed(2)} Bs/$`;
+  openModal('calcModal');
 }
 
 /* -------------------------------------------------------------------------- */
@@ -135,56 +161,109 @@ async function runBackgroundSync({ force = false } = {}) {
 /* Eventos globales (delegación, cero handlers inline)                        */
 /* -------------------------------------------------------------------------- */
 function bindGlobalEvents() {
-  // Bottom nav y Drawer
   document.addEventListener('click', (e) => {
+    // 1. Tabs inferiores
     const tabBtn = e.target.closest('[data-tab]');
     if (tabBtn) {
       switchTab(tabBtn.dataset.tab);
       return;
     }
 
+    // 2. Navegación del menú lateral (Drawer)
     const drawerBtn = e.target.closest('[data-drawer-tab]');
     if (drawerBtn) {
       switchTab(drawerBtn.dataset.drawerTab);
-      const drawer = document.getElementById('drawerPanel');
-      const backdrop = document.getElementById('drawerBackdrop');
-      if (drawer) drawer.classList.remove('active');
-      if (backdrop) backdrop.classList.remove('active');
+      closeDrawer();
       return;
     }
 
+    // 3. Acciones del menú lateral (Conversor, Tema, Planes, Soporte)
+    const drawerAction = e.target.closest('[data-drawer-action]');
+    if (drawerAction) {
+      const action = drawerAction.dataset.drawerAction;
+      closeDrawer();
+
+      if (action === 'calc') {
+        openCalcModal();
+      } else if (action === 'theme') {
+        db.config.theme = db.config.theme === 'dark' ? 'light' : 'dark';
+        applyTheme(db.config.theme);
+        updateThemeUI(db.config.theme);
+        saveDB(db);
+      } else if (action === 'plans') {
+        openModal('plansModal');
+      } else if (action === 'support') {
+        const msg = encodeURIComponent('Hola, necesito soporte con PagaYApp POS.');
+        window.open(`https://wa.me/584243078219?text=${msg}`, '_blank', 'noopener');
+      }
+      return;
+    }
+
+    // 4. Botones de abrir conversor ($ <-> Bs)
+    if (e.target.closest('[data-open-calc]')) {
+      openCalcModal();
+      return;
+    }
+
+    // 5. Botón "Ver Planes" en Más
+    if (e.target.closest('#btnOpenPlans')) {
+      openModal('plansModal');
+      return;
+    }
+
+    // 6. Botón "Solicitar Plan Evolución" dentro del modal de Planes
+    if (e.target.closest('#btnRequestPlanUpgrade')) {
+      const id = userProfile?.id || 'Sin asignar';
+      const msg = encodeURIComponent(`Hola, quiero solicitar el Plan Evolución para mi negocio (ID: ${id}).`);
+      window.open(`https://wa.me/584243078219?text=${msg}`, '_blank', 'noopener');
+      return;
+    }
+
+    // 7. Cerrar modales
     const closeBtn = e.target.closest('[data-close-modal]');
     if (closeBtn) {
       closeModal(closeBtn.dataset.closeModal);
       return;
     }
 
+    // 8. Actualizar Service Worker
     if (e.target.closest('#swUpdateBtn')) {
       applySwUpdate();
       return;
     }
 
-    if (e.target.closest('#headerRateBtn')) {
-      const input = document.getElementById('rateInput');
+    // 9. Abrir modal de Tasa del Dólar
+    if (e.target.closest('#btnOpenRate')) {
+      const input = document.getElementById('inputRate');
       if (input) input.value = String(db.config.rate || '');
       openModal('rateModal');
       return;
     }
 
-    if (e.target.closest('#retryValidationBtn')) {
+    // 10. Reintentar validación desde pantalla de bloqueo
+    if (e.target.closest('#btnRetryAccessCheck')) {
       showToast('Verificando estado con el servidor...', 'info');
       runBackgroundSync({ force: true });
       return;
     }
 
-    if (e.target.closest('#toggleThemeBtn')) {
-      db.config.theme = db.config.theme === 'dark' ? 'light' : 'dark';
-      applyTheme(db.config.theme);
-      saveDB(db);
+    // 11. Limpiar conversor
+    if (e.target.closest('#btnClearCalc')) {
+      const usd = document.getElementById('calcUsdInput');
+      const bs = document.getElementById('calcBsInput');
+      if (usd) usd.value = '';
+      if (bs) bs.value = '';
       return;
     }
 
-    if (e.target.closest('#exportBackupBtn')) {
+    // 12. Volver desde Catálogo a Vender
+    if (e.target.closest('#btnCatalogBack')) {
+      switchTab('vender');
+      return;
+    }
+
+    // 13. Exportar respaldo JSON
+    if (e.target.closest('#btnExportBackup')) {
       const payload = buildBackupPayload(db);
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -197,11 +276,27 @@ function bindGlobalEvents() {
     }
   });
 
+  // Conversor rápido $ <-> Bs en tiempo real
+  const calcUsd = document.getElementById('calcUsdInput');
+  const calcBs = document.getElementById('calcBsInput');
+  if (calcUsd && calcBs) {
+    calcUsd.addEventListener('input', () => {
+      const rate = Number(db?.config?.rate || 50);
+      const val = parseLocaleNumber(calcUsd.value);
+      calcBs.value = !Number.isNaN(val) && val > 0 ? round2(val * rate).toFixed(2) : '';
+    });
+    calcBs.addEventListener('input', () => {
+      const rate = Number(db?.config?.rate || 50);
+      const val = parseLocaleNumber(calcBs.value);
+      calcUsd.value = !Number.isNaN(val) && val > 0 && rate > 0 ? round2(val / rate).toFixed(2) : '';
+    });
+  }
+
   // Guardar tasa de cambio
-  const saveRateBtn = document.getElementById('saveRateBtn');
+  const saveRateBtn = document.getElementById('btnSaveRate');
   if (saveRateBtn) {
     saveRateBtn.addEventListener('click', () => {
-      const input = document.getElementById('rateInput');
+      const input = document.getElementById('inputRate');
       const val = parseLocaleNumber(input ? input.value : '');
       if (Number.isNaN(val) || val <= 0) {
         showToast('Ingresa una tasa válida mayor a 0.', 'danger');
@@ -217,7 +312,7 @@ function bindGlobalEvents() {
   }
 
   // Importar respaldo JSON
-  const importInput = document.getElementById('importBackupInput');
+  const importInput = document.getElementById('inputImportBackup');
   if (importInput) {
     importInput.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
@@ -236,6 +331,7 @@ function bindGlobalEvents() {
         }
         renderHeader();
         applyTheme(db.config.theme);
+        updateThemeUI(db.config.theme);
         showToast('Respaldo restaurado correctamente.', 'success');
         window.location.reload();
       } catch {
@@ -264,7 +360,9 @@ function init() {
   userProfile = loadUserProfile();
 
   cleanupOldAutoWarnKeys();
-  applyTheme(db.config.theme || 'dark');
+  const currentTheme = db.config.theme || 'dark';
+  applyTheme(currentTheme);
+  updateThemeUI(currentTheme);
   renderHeader();
   updateBlockedOverlay();
 
